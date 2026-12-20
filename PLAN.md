@@ -1,0 +1,133 @@
+# Jira Agent – plan nauki i realizacji
+
+> Dokument żywy. Aktualizowany po każdym etapie (checkboxy, dziennik, decyzje).
+> Ostatnia aktualizacja: 2026-12-20 (utworzenie planu, etap 0 nierozpoczęty)
+
+## 1. Cel
+
+Aplikacja, która wykrywa **przypisanie zadania Jira do użytkownika-bota w określonym statusie** i wykonuje akcję.
+Na start: **dodanie komentarza + zmiana statusu**. Docelowo: analiza zadania przez **Claude CLI** (`claude -p`).
+Ma działać **lokalnie (localhost, Windows)** oraz **w GitHub Actions**.
+
+## 2. Ustalenia z wywiadu
+
+| Temat | Decyzja |
+|---|---|
+| Jira | Cloud, darmowy plan (home.atlassian.com), użytkownik jest adminem |
+| Stack | Node.js + TypeScript |
+| Mechanizm wykrywania | Poznać **oba**: webhook (push) i polling (JQL), porównać |
+| Doświadczenie | Kilka lat programowania, REST API + tokeny OK; webhooki, Actions, tunele – do nauki |
+| AI | Aplikacja ma docelowo wywoływać Claude CLI |
+| Tryb pracy | Mieszany. **Przed każdym etapem pytam przez AskUserQuestion o podział zakresu: co robisz Ty, co ja. Decyzja należy do Ciebie.** |
+
+## 3. Weryfikacja założeń (wykonalność)
+
+| Założenie | Werdykt | Uwagi |
+|---|---|---|
+| Wykryć przypisanie do bota w danym statusie | ✅ Wykonalne | Webhook `jira:issue_updated` (changelog zawiera pole `assignee`) lub polling JQL: `assignee = "bot" AND status = "X"` |
+| Dodać komentarz i zmienić status | ✅ Wykonalne | `POST /rest/api/3/issue/{key}/comment` (treść w formacie ADF, nie zwykły tekst); status przez `GET/POST /issue/{key}/transitions` (zmiana statusu = wykonanie *transition* po jego `id`, nie wpisanie nazwy) |
+| Bot jako „użytkownik” | ⚠️ Z zastrzeżeniem | Jira Cloud nie ma darmowych kont-botów. Trzeba osobnego konta Atlassian (drugi e-mail, zajmuje 1 z 10 miejsc na planie Free) + jego API token. Alternatywa: konto serwisowe (service account) – do sprawdzenia, czy dostępne na Free |
+| Działanie lokalne – webhook | ⚠️ Wymaga tunelu | Jira Cloud nie dotrze do `localhost`. Potrzebny ngrok / cloudflared (publiczny URL → localhost) |
+| Działanie lokalne – polling | ✅ Bez tunelu | Aplikacja sama pyta Jirę; opóźnienie = interwał |
+| GitHub Actions – webhook | ⚠️ Nie wprost | Runner jest tymczasowy, nie hostuje serwera. Wzorzec: Jira Automation → „Send web request” → GitHub `repository_dispatch` (wymaga PAT w nagłówku) → workflow uruchamia jednorazowy skrypt |
+| GitHub Actions – polling | ✅ Wykonalne | `schedule: cron`, minimum 5 min, bywa opóźniany; na darmowych repo działa, ale to „prawie real-time” |
+| Claude CLI w aplikacji | ✅ Wykonalne | `claude -p "…"` (tryb nieinteraktywny). Lokalnie logowanie kontem; w Actions potrzebny `ANTHROPIC_API_KEY` jako secret. Wymaga instalacji CLI na runnerze |
+| Jira Automation na Free | ⚠️ Limity | Plan Free ma niski limit uruchomień reguł miesięcznie (zweryfikować aktualną wartość) – dobre do nauki, nie na produkcję |
+
+**Wniosek:** całość jest wykonalna. Jeden kod rdzenia (`handleIssue(issueKey)`) może być wywoływany z trzech wejść: serwer webhook (lokalnie + tunel), pętla polling (lokalnie) i jednorazowy skrypt w Actions. Dlatego architektura ma oddzielać **wejście** (jak dowiedzieć się o zdarzeniu) od **logiki** (co zrobić).
+
+## 4. Architektura docelowa (szkic)
+
+```
+ [wejście]                         [rdzeń]                    [wyjście]
+ webhook server (Express/Fastify) ┐
+ polling loop (JQL)               ├─> handleIssue(key) ─────> Jira client (komentarz, transition)
+ GitHub Actions (dispatch/cron)   ┘        │
+                                           └─> (później) Claude CLI
+ config: .env lokalnie, GitHub Secrets w Actions
+```
+
+Zasady: idempotencja (nie obsłużyć dwa razy tego samego zadania – np. po zmianie statusu lub etykiecie), sekrety nigdy w repo, logi z kluczem zadania.
+
+## 5. Plan etapów
+
+Każdy etap: cel → zakres (dzielimy przez AskUserQuestion) → kryterium ukończenia.
+Legenda wykonawcy: **T** = Ty, **J** = ja, **T+J** = razem. Kolumna „Kto” jest proponowana; ostateczny podział ustalamy przed etapem.
+
+### Etap 0 – Przygotowanie środowiska Jira
+- [ ] Utworzyć projekt testowy w Jirze z workflow (np. To Do → In Progress → Done)
+- [ ] Założyć konto bota (drugi e-mail) i dodać do projektu
+- [ ] Wygenerować API token bota (id.atlassian.com → Security → API tokens)
+- [ ] Sprawdzić `GET /rest/api/3/myself` przez curl/Postman
+- **Kryterium:** curl zwraca dane konta bota.
+- **Zakres (decyzja 2026-12-20):** Ty robisz manualnie jak najwięcej, najlepiej wszystko samodzielnie z dokumentacji Atlassian. Ja pomagam tylko na prośbę (weryfikacja wyniku, debugowanie błędów).
+
+### Etap 1 – Szkielet projektu TypeScript
+- [ ] `package.json`, tsconfig, ESLint/Prettier, `.env` + `.env.example`, `.gitignore`
+- [ ] Walidacja konfiguracji (np. zod)
+- **Kryterium:** `npm run dev` startuje i wczytuje config. **Kto:** J (szkielet) + T (przegląd).
+
+### Etap 2 – Klient Jira (REST)
+- [ ] `getMyself`, `getIssue`, `searchIssues(jql)` (endpoint `/search/jql` – stary `/search` został wycofany)
+- [ ] `addComment` (ADF), `getTransitions`, `transitionIssue`
+- [ ] Obsługa błędów (401/403/404/429)
+- **Kryterium:** skrypt CLI dodaje komentarz i przenosi zadanie do wskazanego statusu. **Kto:** T (to jest sedno nauki Jira API).
+
+### Etap 3 – Rdzeń: `handleIssue`
+- [ ] Reguły: czy zadanie jest przypisane do bota i w statusie wyzwalającym
+- [ ] Akcja: komentarz + transition
+- [ ] Idempotencja (np. status docelowy sam blokuje ponowne wyzwolenie)
+- [ ] Testy jednostkowe (vitest) z mockiem klienta Jira
+- **Kryterium:** testy zielone; ręczne wywołanie dla klucza zadania działa.
+
+### Etap 4 – Polling (lokalnie)
+- [ ] Pętla z JQL i interwałem, zabezpieczenie przed nakładaniem się cykli
+- [ ] Graceful shutdown (Ctrl+C)
+- **Kryterium:** przypisanie zadania botowi w Jirze → w ≤ interwał pojawia się komentarz i zmiana statusu.
+
+### Etap 5 – Webhook (lokalnie + tunel)
+- [ ] Serwer HTTP z endpointem `/webhook`
+- [ ] Tunel (cloudflared lub ngrok), rejestracja webhooka w Jira (Settings → System → WebHooks) z filtrem JQL
+- [ ] Filtrowanie zdarzeń po changelogu (zmiana `assignee` na bota), weryfikacja sekretu/podpisu
+- [ ] Szybkie odpowiadanie 200 i przetwarzanie asynchroniczne
+- **Kryterium:** reakcja natychmiast po przypisaniu. Porównanie z pollingiem (opóźnienie, złożoność, niezawodność) zapisane w dzienniku.
+
+### Etap 6 – GitHub Actions
+- [ ] Wariant A: workflow `schedule` (polling jednorazowy) + secrets
+- [ ] Wariant B: Jira Automation → `repository_dispatch` → workflow
+- [ ] Ręczne uruchomienie `workflow_dispatch` do debugowania
+- **Kryterium:** oba warianty działają; spisane ograniczenia (opóźnienia crona, limity Automation).
+
+### Etap 7 – Integracja Claude CLI
+- [ ] Wywołanie `claude -p` z kontekstem zadania (tytuł, opis) z poziomu aplikacji
+- [ ] Komentarz w Jirze z odpowiedzią modelu
+- [ ] Lokalnie (logowanie kontem) oraz w Actions (`ANTHROPIC_API_KEY`)
+- [ ] Limity: timeout, rozmiar promptu, koszt, brak automatycznych zmian w kodzie bez zgody
+- **Kryterium:** bot odpowiada sensownym komentarzem na realnym zadaniu.
+
+### Etap 8 – Utwardzenie (opcjonalnie)
+- [ ] Retry z backoffem, obsługa limitów API, logowanie strukturalne
+- [ ] README z instrukcją uruchomienia, CI (lint + testy)
+
+## 6. Ryzyka i pytania otwarte
+
+- Konto bota: czy wystarczy drugi zwykły e-mail (np. alias Gmail `+bot`)? Do potwierdzenia w etapie 0.
+- Czy webhooki administracyjne na planie Free wspierają podpis HMAC? Zweryfikować w etapie 5 w dokumentacji i na żywo.
+- Aktualny limit uruchomień Jira Automation na Free – zweryfikować przed etapem 6B.
+- Claude CLI w Actions: koszty API i sposób uwierzytelnienia – decyzja przed etapem 7.
+
+## 7. Dziennik postępów
+
+| Data | Etap | Co zrobiono | Wnioski / decyzje |
+|---|---|---|---|
+| 2026-12-20 | Planowanie | Wywiad, weryfikacja wykonalności, powstał ten plan | Całość wykonalna; kluczowe: konto bota, tunel dla webhooka, `repository_dispatch` dla Actions |
+| 2026-12-20 | Etap 0 | Ustalono zakres: Ty robisz manualnie | PLAN.md zostaje w katalogu głównym (nie w `.claude/`) |
+
+## 8. Materiały do nauki (do przejrzenia w odpowiednich etapach)
+
+- Jira Cloud REST API v3: issues, comments, transitions, search/jql (developer.atlassian.com/cloud/jira/platform/rest/v3)
+- Jira Cloud webhooks (jira:issue_updated, changelog, filtr JQL)
+- Atlassian Document Format (ADF) – format komentarzy
+- GitHub Actions: `schedule`, `workflow_dispatch`, `repository_dispatch`, secrets
+- Claude Code CLI: tryb nieinteraktywny `-p`
+- cloudflared / ngrok – quick tunnels
