@@ -1,0 +1,22 @@
+import { z } from 'zod';
+import type { Config } from './models/env.model.js';
+
+const schema: z.ZodType<Config, unknown> = z.object({
+  JIRA_BASE_URL: z.url().transform((url) => url.replace(/\/+$/, '')),
+  JIRA_EMAIL: z.email(),
+  JIRA_API_TOKEN: z.string().min(1),
+  BOT_ACCOUNT_ID: z.string().min(1),
+  TRIGGER_STATUS: z.string().min(1),
+  TARGET_STATUS: z.string().min(1),
+});
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const result: z.ZodSafeParseResult<Config> = schema.safeParse(env);
+  if (!result.success) {
+    const problems: string = result.error.issues
+      .map((issue) => `  - ${issue.path.join('.')}: ${issue.message}`)
+      .join('\n');
+    throw new Error(`Nieprawidłowa konfiguracja (.env):\n${problems}`);
+  }
+  return result.data;
+}
