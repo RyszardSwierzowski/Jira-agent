@@ -55,12 +55,12 @@ Każdy etap: cel → zakres (dzielimy przez AskUserQuestion) → kryterium ukoń
 Legenda wykonawcy: **T** = Ty, **J** = ja, **T+J** = razem. Kolumna „Kto” jest proponowana; ostateczny podział ustalamy przed etapem.
 
 ### Etap 0 – Przygotowanie środowiska Jira
-- [ ] Utworzyć projekt testowy w Jirze z workflow (np. To Do → In Progress → Done)
-- [ ] Założyć konto bota (drugi e-mail) i dodać do projektu
-- [ ] Wygenerować API token bota (id.atlassian.com → Security → API tokens)
-- [ ] Sprawdzić `GET /rest/api/3/myself` przez curl/Postman
+- [x] Utworzyć projekt testowy w Jirze z workflow (np. To Do → In Progress → Done)
+- [x] Założyć konto bota (drugi e-mail) i dodać do projektu
+- [x] Wygenerować API token bota (id.atlassian.com → Security → API tokens)
+- [x] Sprawdzić `GET /rest/api/3/myself` przez curl/Postman
 - **Kryterium:** curl zwraca dane konta bota.
-- **Zakres (decyzja 2026-12-20):** Ty robisz manualnie jak najwięcej, najlepiej wszystko samodzielnie z dokumentacji Atlassian. Ja pomagam tylko na prośbę (weryfikacja wyniku, debugowanie błędów).
+- **Zakres (decyzja zmieniona 2026-12-20):** Ty wykonujesz kroki w Jirze, ja mówię co dokładnie kliknąć/wpisać (bez czytania dokumentacji przez Ciebie). Weryfikacja wyniku i debugowanie – ja.
 
 ### Etap 1 – Szkielet projektu TypeScript
 - [ ] `package.json`, tsconfig, ESLint/Prettier, `.env` + `.env.example`, `.gitignore`
@@ -122,6 +122,8 @@ Legenda wykonawcy: **T** = Ty, **J** = ja, **T+J** = razem. Kolumna „Kto” je
 |---|---|---|---|
 | 2026-12-20 | Planowanie | Wywiad, weryfikacja wykonalności, powstał ten plan | Całość wykonalna; kluczowe: konto bota, tunel dla webhooka, `repository_dispatch` dla Actions |
 | 2026-12-20 | Etap 0 | Ustalono zakres: Ty robisz manualnie | PLAN.md zostaje w katalogu głównym (nie w `.claude/`) |
+| 2026-12-20 | Etap 0 | **Etap 0 ukończony.** Projekt testowy, konto bota i token działają; `/myself` zwraca konto bota (`active: true`, `accountType: atlassian`). Zwykły alias/drugi e-mail wystarczył na konto bota | Token z zakresami nie działa przez `*.atlassian.net` (błąd „Client must be authenticated”) – używamy zwykłego tokenu; zakresy Classic (`read:jira-work`, `write:jira-work`, `read:jira-user`) + brama `api.atlassian.com/ex/jira/{cloudId}` dopiero w etapie 8. Adres bazowy trzymamy w `.env` |
+| 2026-12-20 | Etap 0 | Zmiana zakresu: Ty klikasz, ja instruuję krok po kroku | Punkty o wielu zadaniach naraz (częściowa awaria, izolacja błędów, równoległość) dopiszemy przed etapem 3 |
 
 ## 8. Materiały do nauki (do przejrzenia w odpowiednich etapach)
 
