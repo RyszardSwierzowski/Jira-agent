@@ -87,7 +87,7 @@ Legenda wykonawcy: **T** = Ty, **J** = ja, **T+J** = razem. Kolumna „Kto” je
 - [ ] Ręczny test zapisu na żywo: `comment` i `move` na zadaniu testowym (zrobi użytkownik)
 - **Kryterium:** skrypt CLI dodaje komentarz i przenosi zadanie do wskazanego statusu. **Kto:** J (zmiana zakresu).
 - **Zakres (decyzja zmieniona 2026-12-20):** cały etap 2 robi Claude, użytkownik przegląda. Wcześniej: użytkownik pisze, Claude prowadzi. Etap 1 zamknięty.
-- **Stan:** kod w `src/jira/` (`client.ts`, `adf.ts`, `errors.ts`, modele w `models/`) i `src/cli.ts` (`npm run cli -- <komenda>`); 13 testów zielonych. Na żywo sprawdzone tylko odczyty (`getMyself`, `search`).
+- **Stan:** kod w `src/jira/` (`client.ts`, `adf.ts`, `errors.ts`, modele w `models/`) i `src/cli.ts` (`npm run cli -- <komenda>`); testy zielone. Na żywo sprawdzone tylko odczyty (`getMyself`, `search`).
 
 ### Etap 3 – Rdzeń: `handleIssue`
 

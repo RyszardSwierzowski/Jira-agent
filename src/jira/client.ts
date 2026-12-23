@@ -9,6 +9,7 @@ import type {
   SearchPage,
 } from './models/client.model.js';
 import { JiraApiError } from './models/errors.model.js';
+import { HttpStatus } from './models/http.model.js';
 
 const PAGE_SIZE: number = 50;
 
@@ -29,18 +30,20 @@ export function createJiraClient(config: JiraConfig, fetchImpl: typeof fetch = f
       body: body === undefined ? undefined : JSON.stringify(body),
     });
 
+    const status: HttpStatus = HttpStatus.fromCode(response.status);
+
     if (!response.ok) {
       const retryAfter: number = Number(response.headers.get('retry-after'));
       throw new JiraApiError(
-        `Jira ${method} ${path} -> HTTP ${response.status}`,
-        response.status,
-        kindFromStatus(response.status),
+        `Jira ${method} ${path} -> HTTP ${status.code} (${status.description})`,
+        status,
+        kindFromStatus(status),
         Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined,
       );
     }
 
     // 204 No Content (np. po transition) nie ma ciała.
-    if (response.status === 204) return undefined as T;
+    if (status === HttpStatus.NoContent) return undefined as T;
     const text: string = await response.text();
     return (text ? JSON.parse(text) : undefined) as T;
   }

@@ -1,15 +1,16 @@
 import type { JiraErrorKind } from './models/errors.model.js';
+import { HttpStatus } from './models/http.model.js';
 
-/** Zamienia kod HTTP odpowiedzi Jiry na rodzaj błędu. */
-export function kindFromStatus(status: number): JiraErrorKind {
+/** Zamienia status HTTP odpowiedzi Jiry na rodzaj błędu; nieobsługiwane statusy dają `other`. */
+export function kindFromStatus(status: HttpStatus): JiraErrorKind {
   switch (status) {
-    case 401:
+    case HttpStatus.Unauthorized:
       return 'unauthorized';
-    case 403:
+    case HttpStatus.Forbidden:
       return 'forbidden';
-    case 404:
+    case HttpStatus.NotFound:
       return 'not-found';
-    case 429:
+    case HttpStatus.TooManyRequests:
       return 'rate-limited';
     default:
       return 'other';

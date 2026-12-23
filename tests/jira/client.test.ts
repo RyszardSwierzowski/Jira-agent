@@ -3,6 +3,7 @@ import type { Config } from '../../src/config/models/env.model.js';
 import { createJiraClient } from '../../src/jira/client.js';
 import type { JiraIssue } from '../../src/jira/models/client.model.js';
 import { JiraApiError } from '../../src/jira/models/errors.model.js';
+import { HttpStatus } from '../../src/jira/models/http.model.js';
 
 const config: Pick<Config, 'JIRA_BASE_URL' | 'JIRA_EMAIL' | 'JIRA_API_TOKEN'> = {
   JIRA_BASE_URL: 'https://example.atlassian.net',
@@ -12,7 +13,7 @@ const config: Pick<Config, 'JIRA_BASE_URL' | 'JIRA_EMAIL' | 'JIRA_API_TOKEN'> = 
 
 /** Buduje odpowiedź HTTP z treścią JSON (domyślnie status 200). */
 function json(body: unknown, init: ResponseInit = {}): Response {
-  return new Response(JSON.stringify(body), { status: 200, ...init });
+  return new Response(JSON.stringify(body), { status: HttpStatus.Ok.code, ...init });
 }
 
 /** Tworzy klienta z atrapą `fetch`, która zwraca kolejno podane odpowiedzi. */
@@ -39,24 +40,30 @@ describe('jira client', () => {
   });
 
   it.each([
-    [401, 'unauthorized'],
-    [403, 'forbidden'],
-    [404, 'not-found'],
-    [500, 'other'],
-  ])('mapuje HTTP %i na %s', async (status, kind) => {
-    const { jira } = setup(new Response('', { status }));
+    { status: HttpStatus.Unauthorized, kind: 'unauthorized' },
+    { status: HttpStatus.Forbidden, kind: 'forbidden' },
+    { status: HttpStatus.NotFound, kind: 'not-found' },
+    { status: HttpStatus.InternalServerError, kind: 'other' },
+    { status: HttpStatus.fromCode(502), kind: 'other' }, // spoza stałych HttpStatus
+  ])('mapuje HTTP $status.code na $kind', async ({ status, kind }) => {
+    const { jira } = setup(new Response('', { status: status.code }));
     await expect(jira.getIssue('JAT-1')).rejects.toMatchObject({ status, kind });
   });
 
   it('przy 429 odczytuje Retry-After', async () => {
-    const { jira } = setup(new Response('', { status: 429, headers: { 'retry-after': '30' } }));
+    const { jira } = setup(
+      new Response('', {
+        status: HttpStatus.TooManyRequests.code,
+        headers: { 'retry-after': '30' },
+      }),
+    );
     const error: unknown = await jira.getMyself().catch((e: unknown) => e);
     expect(error).toBeInstanceOf(JiraApiError);
     expect(error).toMatchObject({ kind: 'rate-limited', retryAfterSeconds: 30 });
   });
 
   it('wysyła komentarz w formacie ADF', async () => {
-    const { fetchMock, jira } = setup(json({ id: '10001' }, { status: 201 }));
+    const { fetchMock, jira } = setup(json({ id: '10001' }, { status: HttpStatus.Created.code }));
     await jira.addComment('JAT-1', 'linia 1\nlinia 2');
     const { url, init } = call(fetchMock);
     expect(url).toContain('/issue/JAT-1/comment');
@@ -78,7 +85,7 @@ describe('jira client', () => {
   it('transitionIssueToStatus znajduje przejście po nazwie statusu docelowego i obsługuje 204', async () => {
     const { fetchMock, jira } = setup(
       json({ transitions: [{ id: '21', name: 'Start', to: { name: 'In Progress' } }] }),
-      new Response(null, { status: 204 }),
+      new Response(null, { status: HttpStatus.NoContent.code }),
     );
     await jira.transitionIssueToStatus('JAT-1', 'in progress');
     expect(JSON.parse(call(fetchMock, 1).init.body as string)).toEqual({
