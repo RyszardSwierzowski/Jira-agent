@@ -10,6 +10,7 @@ const schema: z.ZodType<Config, unknown> = z.object({
   TARGET_STATUS: z.string().min(1),
 });
 
+/** Wczytuje i waliduje konfigurację; rzuca błąd z listą wszystkich niepoprawnych zmiennych. */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const result: z.ZodSafeParseResult<Config> = schema.safeParse(env);
   if (!result.success) {

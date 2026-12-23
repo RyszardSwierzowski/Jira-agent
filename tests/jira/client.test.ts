@@ -10,16 +10,19 @@ const config: Pick<Config, 'JIRA_BASE_URL' | 'JIRA_EMAIL' | 'JIRA_API_TOKEN'> = 
   JIRA_API_TOKEN: 'secret',
 };
 
+/** Buduje odpowiedź HTTP z treścią JSON (domyślnie status 200). */
 function json(body: unknown, init: ResponseInit = {}): Response {
   return new Response(JSON.stringify(body), { status: 200, ...init });
 }
 
+/** Tworzy klienta z atrapą `fetch`, która zwraca kolejno podane odpowiedzi. */
 function setup(...responses: Response[]) {
   const fetchMock: Mock<typeof fetch> = vi.fn<typeof fetch>();
   for (const response of responses) fetchMock.mockResolvedValueOnce(response);
   return { fetchMock, jira: createJiraClient(config, fetchMock) };
 }
 
+/** Zwraca URL i opcje wskazanego wywołania atrapy `fetch`. */
 function call(fetchMock: ReturnType<typeof setup>['fetchMock'], index = 0) {
   const [url, init] = fetchMock.mock.calls[index]!;
   return { url: String(url), init: init as RequestInit };

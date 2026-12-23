@@ -11,9 +11,11 @@ const USAGE: string = `Użycie: npm run cli -- <komenda> [argumenty]
   transitions <KLUCZ>         dostępne przejścia
   move <KLUCZ> "<status>"     przenieś zadanie do statusu`;
 
+/** Wykonuje komendę podaną w argumentach wiersza poleceń, a bez znanej komendy wypisuje pomoc. */
 async function main(): Promise<void> {
   const [command, ...args] = process.argv.slice(2);
   const jira: JiraClient = createJiraClient(loadConfig());
+  /** Zwraca argument o danym indeksie albo rzuca błąd z instrukcją użycia. */
   const need = (index: number, name: string): string => {
     const value: string | undefined = args[index];
     if (!value) throw new Error(`Brak argumentu: ${name}\n\n${USAGE}`);

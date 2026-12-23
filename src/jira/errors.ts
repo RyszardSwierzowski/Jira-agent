@@ -1,5 +1,6 @@
 import type { JiraErrorKind } from './models/errors.model.js';
 
+/** Zamienia kod HTTP odpowiedzi Jiry na rodzaj błędu. */
 export function kindFromStatus(status: number): JiraErrorKind {
   switch (status) {
     case 401:

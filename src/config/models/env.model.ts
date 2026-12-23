@@ -1,3 +1,4 @@
+/** Zwalidowana konfiguracja aplikacji ze zmiennych środowiskowych. */
 export interface Config {
   JIRA_BASE_URL: string;
   JIRA_EMAIL: string;

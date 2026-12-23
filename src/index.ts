@@ -3,6 +3,7 @@ import type { Config } from './config/models/env.model.js';
 import { createJiraClient } from './jira/client.js';
 import type { JiraUser } from './jira/models/client.model.js';
 
+/** Sprawdza konfigurację i połączenie z Jirą; rzuca błąd, gdy token nie należy do konta BOT_ACCOUNT_ID. */
 async function main(): Promise<void> {
   const config: Config = loadConfig();
   const me: JiraUser = await createJiraClient(config).getMyself();

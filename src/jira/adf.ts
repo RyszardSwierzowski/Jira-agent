@@ -1,7 +1,7 @@
 import type { AdfDoc, AdfParagraph } from './models/adf.model.js';
 
 /**
- * Atlassian Document Format – komentarze w API v3 nie przyjmują zwykłego tekstu.
+ * Zamienia zwykły tekst na Atlassian Document Format, wymagany w komentarzach API v3.
  * Każda linia tekstu to osobny akapit; pusta linia to pusty akapit.
  */
 export function textToAdf(text: string): AdfDoc {
