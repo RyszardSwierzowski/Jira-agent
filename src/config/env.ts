@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { ClaudeEffort } from '../claude/models/claude.model.js';
+import { IssueType } from '../jira/models/issue-type.model.js';
 import { JiraStatus } from '../jira/models/status.model.js';
 import type { Config } from './models/env.model.js';
 
@@ -10,6 +12,24 @@ const schema: z.ZodType<Config, unknown> = z
     BOT_ACCOUNT_ID: z.string().min(1),
     TRIGGER_STATUS: z.enum(JiraStatus),
     TARGET_STATUS: z.enum(JiraStatus),
+    // Lista po przecinku; brak zmiennej oznacza oba rodzaje zadań.
+    ISSUE_TYPES: z
+      .string()
+      .default(Object.values(IssueType).join(','))
+      .transform((list) =>
+        list
+          .split(',')
+          .map((item) => item.trim())
+          .filter((item) => item !== ''),
+      )
+      .pipe(z.array(z.enum(IssueType)).min(1, 'podaj TASK, SUBTASK albo oba po przecinku'))
+      .transform((types) => new Set(types)),
+    // Wartość trafia do polecenia powłoki, więc dopuszczamy tylko bezpieczne znaki.
+    CLAUDE_MODEL: z
+      .string()
+      .regex(/^[a-z0-9][a-z0-9.-]*$/i, 'niepoprawna nazwa modelu')
+      .default('opus'),
+    CLAUDE_EFFORT: z.enum(ClaudeEffort).default(ClaudeEffort.Low),
   })
   // Zmiana statusu chroni przed ponowną obsługą zadania, więc statusy muszą się różnić.
   .refine((c) => c.TRIGGER_STATUS !== c.TARGET_STATUS, {

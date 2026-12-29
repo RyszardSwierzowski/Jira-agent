@@ -53,11 +53,11 @@ export function createJiraClient(config: JiraConfig, fetchImpl: typeof fetch = f
     /** Pobiera konto, do którego należy token. */
     getMyself: () => request<JiraUser>('GET', '/myself'),
 
-    /** Pobiera zadanie po kluczu (tytuł, opis, status, osoba przypisana). */
+    /** Pobiera zadanie po kluczu (tytuł, opis, status, typ, osoba przypisana). */
     getIssue: (key: string) =>
       request<JiraIssue>(
         'GET',
-        `/issue/${encodeURIComponent(key)}?fields=summary,description,status,assignee`,
+        `/issue/${encodeURIComponent(key)}?fields=summary,description,status,issuetype,assignee`,
       ),
 
     /** Pobiera statusy ze wszystkich projektów widocznych dla bota. */

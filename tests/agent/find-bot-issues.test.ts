@@ -5,9 +5,14 @@ import type {
   FindBotIssuesJira,
 } from '../../src/agent/models/find-bot-issues.model.js';
 import type { JiraIssue, JiraStatusInfo } from '../../src/jira/models/client.model.js';
+import { IssueType } from '../../src/jira/models/issue-type.model.js';
 import { JiraStatus } from '../../src/jira/models/status.model.js';
 
-const config: FindBotIssuesConfig = { BOT_ACCOUNT_ID: 'bot-1', TRIGGER_STATUS: JiraStatus.ToDo };
+const config: FindBotIssuesConfig = {
+  BOT_ACCOUNT_ID: 'bot-1',
+  TRIGGER_STATUS: JiraStatus.ToDo,
+  ISSUE_TYPES: new Set([IssueType.Task, IssueType.Subtask]),
+};
 const issue: JiraIssue = { id: '1', key: 'JAT-1', fields: { summary: 'Zadanie' } };
 
 /** Tworzy atrapę Jiry z podanymi statusami i jednym zadaniem w wynikach wyszukiwania. */
@@ -27,6 +32,17 @@ describe('findBotIssues', () => {
     expect(await findBotIssues(jira, config)).toEqual([issue]);
     expect(jira.searchIssues).toHaveBeenCalledWith(
       'assignee = "bot-1" AND status in (10000) ORDER BY created ASC',
+    );
+  });
+
+  it.each([
+    { type: IssueType.Task, clause: 'issuetype not in subTaskIssueTypes()' },
+    { type: IssueType.Subtask, clause: 'issuetype in subTaskIssueTypes()' },
+  ])('ogranicza wyniki do $type', async ({ type, clause }) => {
+    const jira: MockedObject<FindBotIssuesJira> = setup([{ id: '10000', name: 'Do zrobienia' }]);
+    await findBotIssues(jira, { ...config, ISSUE_TYPES: new Set([type]) });
+    expect(jira.searchIssues).toHaveBeenCalledWith(
+      `assignee = "bot-1" AND status in (10000) AND ${clause} ORDER BY created ASC`,
     );
   });
 

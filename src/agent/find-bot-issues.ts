@@ -1,8 +1,16 @@
 import type { JiraIssue, JiraStatusInfo } from '../jira/models/client.model.js';
+import { IssueType } from '../jira/models/issue-type.model.js';
 import type { FindBotIssuesConfig, FindBotIssuesJira } from './models/find-bot-issues.model.js';
 
+/** Zwraca warunek JQL dla wybranych rodzajów zadań; pusty, gdy wybrano oba. */
+function issueTypeClause(types: ReadonlySet<IssueType>): string {
+  if (types.has(IssueType.Task) && types.has(IssueType.Subtask)) return '';
+  const operator: string = types.has(IssueType.Subtask) ? 'in' : 'not in';
+  return ` AND issuetype ${operator} subTaskIssueTypes()`;
+}
+
 /**
- * Pobiera zadania przypisane do bota w statusie wyzwalającym, od najstarszego (najwyżej 100).
+ * Pobiera zadania wybranych rodzajów przypisane do bota w statusie wyzwalającym, od najstarszego (najwyżej 100).
  * Rzuca błąd, gdy Jira nie zna statusu wyzwalającego.
  */
 export async function findBotIssues(
@@ -18,6 +26,7 @@ export async function findBotIssues(
     throw new Error(`Jira nie zna statusu "${config.TRIGGER_STATUS}" (TRIGGER_STATUS)`);
   }
   return jira.searchIssues(
-    `assignee = "${config.BOT_ACCOUNT_ID}" AND status in (${ids.join(', ')}) ORDER BY created ASC`,
+    `assignee = "${config.BOT_ACCOUNT_ID}" AND status in (${ids.join(', ')})` +
+      `${issueTypeClause(config.ISSUE_TYPES)} ORDER BY created ASC`,
   );
 }

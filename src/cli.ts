@@ -1,6 +1,10 @@
 import { findBotIssues } from './agent/find-bot-issues.js';
+import { formatIssue } from './agent/format-issue.js';
+import { handleBotIssues } from './agent/handle-bot-issues.js';
 import { handleIssue } from './agent/handle-issue.js';
-import type { HandleIssueResult } from './agent/models/handle-issue.model.js';
+import type { BotIssueResult } from './agent/models/handle-bot-issues.model.js';
+import type { CommentWriter, HandleIssueResult } from './agent/models/handle-issue.model.js';
+import { writeComment } from './agent/write-comment.js';
 import { loadConfig } from './config/env.js';
 import type { Config } from './config/models/env.model.js';
 import { createJiraClient } from './jira/client.js';
@@ -15,13 +19,32 @@ const USAGE: string = `Użycie: npm run cli -- <komenda> [argumenty]
   comment <KLUCZ> "<tekst>"   dodaj komentarz
   transitions <KLUCZ>         dostępne przejścia
   move <KLUCZ> "<status>"     przenieś zadanie do statusu
-  handle <KLUCZ>              obsłuż zadanie jak bot (status + komentarz)`;
+  handle <KLUCZ>              obsłuż zadanie jak bot (status + komentarz Claude)
+  handle-all                  obsłuż wszystkie zadania z listy "assigned"`;
+
+/** Opisuje błąd do wypisania w konsoli; dla błędów Jiry podaje rodzaj i czas oczekiwania. */
+function describeError(error: unknown): string {
+  if (error instanceof JiraApiError) {
+    const hint: string =
+      error.kind === 'rate-limited' ? ` (spróbuj za ${error.retryAfterSeconds ?? '?'} s)` : '';
+    return `Błąd Jiry [${error.kind}]: ${error.message}${hint}`;
+  }
+  return error instanceof Error ? error.message : String(error);
+}
+
+/** Opisuje wynik obsługi zadania do wypisania w konsoli. */
+function describeResult(key: string, result: HandleIssueResult): string {
+  return result.outcome === 'handled'
+    ? `${key}: obsłużone, komentarz id=${result.commentId}`
+    : `${key}: pominięte (${result.reason})`;
+}
 
 /** Wykonuje komendę podaną w argumentach wiersza poleceń, a bez znanej komendy wypisuje pomoc. */
 async function main(): Promise<void> {
   const [command, ...args] = process.argv.slice(2);
   const config: Config = loadConfig();
   const jira: JiraClient = createJiraClient(config);
+  const commentWriter: CommentWriter = (issue) => writeComment(issue, config);
   /** Zwraca argument o danym indeksie albo rzuca błąd z instrukcją użycia. */
   const need = (index: number, name: string): string => {
     const value: string | undefined = args[index];
@@ -51,12 +74,7 @@ async function main(): Promise<void> {
     }
     case 'assigned': {
       const issues: JiraIssue[] = await findBotIssues(jira, config);
-      for (const issue of issues) {
-        console.log(
-          `${issue.key}  ${issue.fields.summary}  [${issue.fields.status?.name}]  ` +
-            `-> ${issue.fields.assignee?.displayName}`,
-        );
-      }
+      for (const issue of issues) console.log(formatIssue(issue));
       console.log(`Razem: ${issues.length}`);
       break;
     }
@@ -78,12 +96,21 @@ async function main(): Promise<void> {
     }
     case 'handle': {
       const key: string = need(0, 'KLUCZ');
-      const result: HandleIssueResult = await handleIssue(key, jira, config);
-      console.log(
-        result.outcome === 'handled'
-          ? `${key}: obsłużone, komentarz id=${result.commentId}`
-          : `${key}: pominięte (${result.reason})`,
-      );
+      const result: HandleIssueResult = await handleIssue(key, jira, config, commentWriter);
+      console.log(describeResult(key, result));
+      break;
+    }
+    case 'handle-all': {
+      const results: BotIssueResult[] = await handleBotIssues(jira, config, commentWriter);
+      for (const result of results) {
+        if (result.outcome === 'failed') {
+          console.error(`${result.key}: błąd: ${describeError(result.error)}`);
+          process.exitCode = 1;
+        } else {
+          console.log(describeResult(result.key, result));
+        }
+      }
+      console.log(`Razem: ${results.length}`);
       break;
     }
     default:
@@ -92,12 +119,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  if (error instanceof JiraApiError) {
-    const hint: string =
-      error.kind === 'rate-limited' ? ` (spróbuj za ${error.retryAfterSeconds ?? '?'} s)` : '';
-    console.error(`Błąd Jiry [${error.kind}]: ${error.message}${hint}`);
-  } else {
-    console.error(error instanceof Error ? error.message : error);
-  }
+  console.error(describeError(error));
   process.exit(1);
 });

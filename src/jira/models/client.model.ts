@@ -16,6 +16,7 @@ export interface JiraIssue {
     summary?: string;
     description?: unknown; // ADF
     status?: { name: string };
+    issuetype?: { name: string; subtask: boolean };
     assignee?: { accountId: string; displayName: string } | null;
   };
 }
