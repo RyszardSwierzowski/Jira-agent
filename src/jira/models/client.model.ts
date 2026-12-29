@@ -20,6 +20,12 @@ export interface JiraIssue {
   };
 }
 
+/** Status zadania z id, którego można użyć w JQL; `name` jest w języku konta bota. */
+export interface JiraStatusInfo {
+  id: string;
+  name: string;
+}
+
 /** Przejście workflow, czyli dozwolona zmiana statusu zadania. */
 export interface JiraTransition {
   id: string;

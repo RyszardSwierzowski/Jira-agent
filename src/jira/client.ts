@@ -3,6 +3,7 @@ import { kindFromStatus } from './errors.js';
 import type {
   JiraConfig,
   JiraIssue,
+  JiraStatusInfo,
   JiraTransition,
   JiraUser,
   SearchOptions,
@@ -58,6 +59,9 @@ export function createJiraClient(config: JiraConfig, fetchImpl: typeof fetch = f
         'GET',
         `/issue/${encodeURIComponent(key)}?fields=summary,description,status,assignee`,
       ),
+
+    /** Pobiera statusy ze wszystkich projektów widocznych dla bota. */
+    getStatuses: () => request<JiraStatusInfo[]>('GET', '/status'),
 
     /** Wyszukuje zadania przez `/search/jql` (stary `/search` wycofano), pobierając kolejne strony. */
     async searchIssues(jql: string, options: SearchOptions = {}): Promise<JiraIssue[]> {

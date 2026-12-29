@@ -72,6 +72,12 @@ describe('jira client', () => {
     expect(body.body.content).toHaveLength(2);
   });
 
+  it('getStatuses pobiera statusy z /status', async () => {
+    const { fetchMock, jira } = setup(json([{ id: '10000', name: 'Do zrobienia' }]));
+    expect(await jira.getStatuses()).toEqual([{ id: '10000', name: 'Do zrobienia' }]);
+    expect(call(fetchMock).url).toBe('https://example.atlassian.net/rest/api/3/status');
+  });
+
   it('paginuje /search/jql przez nextPageToken', async () => {
     const { fetchMock, jira } = setup(
       json({ issues: [{ key: 'JAT-1' }], nextPageToken: 'tok' }),

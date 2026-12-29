@@ -1,3 +1,4 @@
+import { findBotIssues } from './agent/find-bot-issues.js';
 import { handleIssue } from './agent/handle-issue.js';
 import type { HandleIssueResult } from './agent/models/handle-issue.model.js';
 import { loadConfig } from './config/env.js';
@@ -10,6 +11,7 @@ const USAGE: string = `Użycie: npm run cli -- <komenda> [argumenty]
   me                          dane konta bota
   issue <KLUCZ>               podgląd zadania
   search "<JQL>"              wyszukiwanie zadań
+  assigned                    zadania bota czekające na obsługę
   comment <KLUCZ> "<tekst>"   dodaj komentarz
   transitions <KLUCZ>         dostępne przejścia
   move <KLUCZ> "<status>"     przenieś zadanie do statusu
@@ -43,6 +45,17 @@ async function main(): Promise<void> {
       const issues: JiraIssue[] = await jira.searchIssues(need(0, 'JQL'));
       for (const issue of issues) {
         console.log(`${issue.key}  [${issue.fields.status?.name}]  ${issue.fields.summary}`);
+      }
+      console.log(`Razem: ${issues.length}`);
+      break;
+    }
+    case 'assigned': {
+      const issues: JiraIssue[] = await findBotIssues(jira, config);
+      for (const issue of issues) {
+        console.log(
+          `${issue.key}  ${issue.fields.summary}  [${issue.fields.status?.name}]  ` +
+            `-> ${issue.fields.assignee?.displayName}`,
+        );
       }
       console.log(`Razem: ${issues.length}`);
       break;
