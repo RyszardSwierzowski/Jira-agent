@@ -1,9 +1,13 @@
 import { describe, expect, it, vi, type Mock } from 'vitest';
 import { askClaude } from '../../src/claude/claude.js';
-import { ClaudeEffort, type ClaudeConfig } from '../../src/claude/models/claude.model.js';
+import {
+  ClaudeEffort,
+  ClaudeModel,
+  type ClaudeConfig,
+} from '../../src/claude/models/claude.model.js';
 import type { CommandResult, CommandRunner } from '../../src/claude/models/command.model.js';
 
-const config: ClaudeConfig = { CLAUDE_MODEL: 'opus', CLAUDE_EFFORT: ClaudeEffort.High };
+const config: ClaudeConfig = { CLAUDE_MODEL: ClaudeModel.Opus, CLAUDE_EFFORT: ClaudeEffort.High };
 
 /** Tworzy atrapę uruchamiania poleceń, która zwraca podany wynik (domyślnie poprawną odpowiedź CLI). */
 function setup(result: Partial<CommandResult> = {}): Mock<CommandRunner> {
@@ -11,15 +15,19 @@ function setup(result: Partial<CommandResult> = {}): Mock<CommandRunner> {
     is_error: false,
     result: ' Gotowe. ',
     modelUsage: { 'claude-opus-5-6': {} },
+    duration_ms: 862,
+    total_cost_usd: 0.0029,
   });
   return vi.fn<CommandRunner>(async () => ({ code: 0, stdout, stderr: '', ...result }));
 }
 
 describe('askClaude', () => {
-  it('zwraca odpowiedź i pełną nazwę modelu', async () => {
+  it('zwraca odpowiedź, pełną nazwę modelu i statystyki', async () => {
     expect(await askClaude('Pytanie', config, setup())).toEqual({
       text: 'Gotowe.',
       model: 'claude-opus-5-6',
+      durationMs: 862,
+      costUsd: 0.0029,
     });
   });
 
@@ -27,7 +35,7 @@ describe('askClaude', () => {
     const run: Mock<CommandRunner> = setup();
     await askClaude('Pytanie & "test"', config, run);
     const [command, input] = run.mock.calls[0]!;
-    expect(command).toContain('--model opus --effort high');
+    expect(command).toContain('--model claude-opus-5-6 --effort high');
     expect(command).toContain('--tools ""');
     expect(command).not.toContain('Pytanie');
     expect(input).toBe('Pytanie & "test"');

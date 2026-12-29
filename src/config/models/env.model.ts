@@ -1,4 +1,4 @@
-import type { ClaudeEffort } from '../../claude/models/claude.model.js';
+import type { ClaudeEffort, ClaudeModel } from '../../claude/models/claude.model.js';
 import type { IssueType } from '../../jira/models/issue-type.model.js';
 import type { JiraStatus } from '../../jira/models/status.model.js';
 
@@ -12,7 +12,6 @@ export interface Config {
   TARGET_STATUS: JiraStatus;
   /** Rodzaje zadań, którymi zajmuje się bot (co najmniej jeden). */
   ISSUE_TYPES: ReadonlySet<IssueType>;
-  /** Alias (np. `opus`) albo pełna nazwa modelu. */
-  CLAUDE_MODEL: string;
+  CLAUDE_MODEL: ClaudeModel;
   CLAUDE_EFFORT: ClaudeEffort;
 }

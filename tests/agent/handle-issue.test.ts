@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, type MockedObject } from 'vitest';
+import { describe, expect, it, vi, type Mock, type MockedObject } from 'vitest';
 import { handleIssue } from '../../src/agent/handle-issue.js';
 import type {
   CommentWriter,
@@ -13,7 +13,7 @@ import { JiraStatus } from '../../src/jira/models/status.model.js';
 const config: HandleIssueConfig = {
   BOT_ACCOUNT_ID: 'bot-1',
   TRIGGER_STATUS: JiraStatus.ToDo,
-  TARGET_STATUS: JiraStatus.InProgress,
+  TARGET_STATUS: JiraStatus.InReview,
   ISSUE_TYPES: new Set([IssueType.Task, IssueType.Subtask]),
 };
 
@@ -36,7 +36,7 @@ function setup(
     },
   };
   return {
-    getIssue: vi.fn<HandleIssueJira['getIssue']>(async () => issue),
+    getIssue: vi.fn<HandleIssueJira['getIssue']>(async () => structuredClone(issue)),
     addComment: vi.fn<HandleIssueJira['addComment']>(async () => ({ id: '100' })),
     transitionIssueToStatus: vi.fn<HandleIssueJira['transitionIssueToStatus']>(
       async (_key, statusName) => {
@@ -47,13 +47,33 @@ function setup(
 }
 
 describe('handleIssue', () => {
+  it('wykonuje kroki w kolejności: W toku, Claude, komentarz, status docelowy', async () => {
+    const jira: MockedObject<HandleIssueJira> = setup();
+    const writer: Mock<CommentWriter> = vi.fn<CommentWriter>(async () => 'Tekst');
+    await handleIssue('JAT-1', jira, config, writer);
+    expect(jira.transitionIssueToStatus.mock.calls).toEqual([
+      ['JAT-1', JiraStatus.InProgress],
+      ['JAT-1', JiraStatus.InReview],
+    ]);
+    // Claude dostaje zadanie odczytane już po zmianie statusu.
+    expect(writer.mock.calls[0]![0].fields.status?.name).toBe(JiraStatus.InProgress);
+    const [toInProgress, toTarget] = jira.transitionIssueToStatus.mock.invocationCallOrder;
+    const order: (number | undefined)[] = [
+      toInProgress,
+      writer.mock.invocationCallOrder[0],
+      jira.addComment.mock.invocationCallOrder[0],
+      toTarget,
+    ];
+    expect(order).toEqual([...order].sort((a, b) => a! - b!));
+  });
+
   it('zmienia status i dodaje komentarz', async () => {
     const jira: MockedObject<HandleIssueJira> = setup();
     expect(await handleIssue('JAT-1', jira, config, writeComment)).toEqual({
       outcome: 'handled',
       commentId: '100',
     });
-    expect(jira.transitionIssueToStatus).toHaveBeenCalledWith('JAT-1', JiraStatus.InProgress);
+    expect(jira.transitionIssueToStatus).toHaveBeenLastCalledWith('JAT-1', JiraStatus.InReview);
     expect(jira.addComment).toHaveBeenCalledWith('JAT-1', 'Komentarz do JAT-1');
   });
 
@@ -121,22 +141,40 @@ describe('handleIssue', () => {
     expect(jira.addComment).toHaveBeenCalledTimes(1);
   });
 
-  it('nie zmienia nic w Jirze, gdy nie uda się napisać komentarza', async () => {
+  it('nie uruchamia Claude, gdy zmiana na „W toku” się nie powiedzie', async () => {
+    const jira: MockedObject<HandleIssueJira> = setup();
+    const writer: Mock<CommentWriter> = vi.fn<CommentWriter>();
+    jira.transitionIssueToStatus.mockRejectedValueOnce(new Error('brak przejścia'));
+    await expect(handleIssue('JAT-1', jira, config, writer)).rejects.toThrow('brak przejścia');
+    expect(writer).not.toHaveBeenCalled();
+    expect(jira.addComment).not.toHaveBeenCalled();
+  });
+
+  it('nie uruchamia Claude, gdy Jira nie potwierdzi statusu „W toku”', async () => {
+    const jira: MockedObject<HandleIssueJira> = setup();
+    const writer: Mock<CommentWriter> = vi.fn<CommentWriter>();
+    jira.transitionIssueToStatus.mockResolvedValueOnce(undefined); // status się nie zmienia
+    await expect(handleIssue('JAT-1', jira, config, writer)).rejects.toThrow(
+      /nie rozpoczęto pracy/,
+    );
+    expect(writer).not.toHaveBeenCalled();
+    expect(jira.addComment).not.toHaveBeenCalled();
+  });
+
+  it('po błędzie Claude zostawia zadanie w „W toku” bez komentarza', async () => {
     const jira: MockedObject<HandleIssueJira> = setup();
     const failing: CommentWriter = async () => {
       throw new Error('limit Claude');
     };
     await expect(handleIssue('JAT-1', jira, config, failing)).rejects.toThrow('limit Claude');
-    expect(jira.transitionIssueToStatus).not.toHaveBeenCalled();
+    expect(jira.transitionIssueToStatus.mock.calls).toEqual([['JAT-1', JiraStatus.InProgress]]);
     expect(jira.addComment).not.toHaveBeenCalled();
   });
 
-  it('nie dodaje komentarza, gdy zmiana statusu się nie powiedzie', async () => {
+  it('nie przenosi do statusu docelowego, gdy nie uda się dodać komentarza', async () => {
     const jira: MockedObject<HandleIssueJira> = setup();
-    jira.transitionIssueToStatus.mockRejectedValueOnce(new Error('brak przejścia'));
-    await expect(handleIssue('JAT-1', jira, config, writeComment)).rejects.toThrow(
-      'brak przejścia',
-    );
-    expect(jira.addComment).not.toHaveBeenCalled();
+    jira.addComment.mockRejectedValueOnce(new Error('błąd zapisu'));
+    await expect(handleIssue('JAT-1', jira, config, writeComment)).rejects.toThrow('błąd zapisu');
+    expect(jira.transitionIssueToStatus.mock.calls).toEqual([['JAT-1', JiraStatus.InProgress]]);
   });
 });

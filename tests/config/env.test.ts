@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../../src/config/env.js';
-import { ClaudeEffort } from '../../src/claude/models/claude.model.js';
+import { ClaudeEffort, ClaudeModel } from '../../src/claude/models/claude.model.js';
 import { IssueType } from '../../src/jira/models/issue-type.model.js';
 import { JiraStatus } from '../../src/jira/models/status.model.js';
 
@@ -10,7 +10,8 @@ const valid: Record<string, string> = {
   JIRA_API_TOKEN: 'secret',
   BOT_ACCOUNT_ID: '712020:abc',
   TRIGGER_STATUS: JiraStatus.ToDo,
-  TARGET_STATUS: JiraStatus.InProgress,
+  TARGET_STATUS: JiraStatus.InReview,
+  CLAUDE_MODEL: ClaudeModel.Opus,
 };
 
 describe('loadConfig', () => {
@@ -24,6 +25,12 @@ describe('loadConfig', () => {
 
   it('odrzuca taki sam status wyzwalający i docelowy', () => {
     expect(() => loadConfig({ ...valid, TARGET_STATUS: JiraStatus.ToDo })).toThrow(/TARGET_STATUS/);
+  });
+
+  it.each(['TRIGGER_STATUS', 'TARGET_STATUS'])('odrzuca %s równy "W toku"', (name) => {
+    expect(() => loadConfig({ ...valid, [name]: JiraStatus.InProgress })).toThrow(
+      new RegExp(`${name}: nie może być`),
+    );
   });
 
   it('odrzuca status spoza enuma JiraStatus', () => {
@@ -42,19 +49,23 @@ describe('loadConfig', () => {
     expect(loadConfig(valid).ISSUE_TYPES).toEqual(new Set([IssueType.Task, IssueType.Subtask]));
   });
 
-  it('ma domyślny model i effort Claude', () => {
-    expect(loadConfig(valid)).toMatchObject({
-      CLAUDE_MODEL: 'opus',
-      CLAUDE_EFFORT: ClaudeEffort.Low,
-    });
+  it('wymaga jawnego wskazania modelu Claude', () => {
+    expect(() => loadConfig({ ...valid, CLAUDE_MODEL: undefined })).toThrow(
+      /CLAUDE_MODEL: podaj model Claude/,
+    );
   });
 
-  it.each(['', 'opus & calc', 'opus;ls', '$(id)', '--help', '"opus"'])(
-    'odrzuca CLAUDE_MODEL="%s"',
-    (value) => {
-      expect(() => loadConfig({ ...valid, CLAUDE_MODEL: value })).toThrow(/CLAUDE_MODEL/);
-    },
-  );
+  it('ma domyślny effort Claude', () => {
+    expect(loadConfig(valid).CLAUDE_EFFORT).toBe(ClaudeEffort.Low);
+  });
+
+  it.each(Object.values(ClaudeModel))('przyjmuje model %s', (value) => {
+    expect(loadConfig({ ...valid, CLAUDE_MODEL: value }).CLAUDE_MODEL).toBe(value);
+  });
+
+  it.each(['', 'opus', 'claude-opus-5-6 & calc'])('odrzuca CLAUDE_MODEL="%s"', (value) => {
+    expect(() => loadConfig({ ...valid, CLAUDE_MODEL: value })).toThrow(/CLAUDE_MODEL/);
+  });
 
   it('odrzuca nieznany effort', () => {
     expect(() => loadConfig({ ...valid, CLAUDE_EFFORT: 'huge' })).toThrow(/CLAUDE_EFFORT/);

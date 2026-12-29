@@ -1,5 +1,7 @@
 import type { JiraIssue } from '../jira/models/client.model.js';
+import { describeResult } from './describe-result.js';
 import { findBotIssues } from './find-bot-issues.js';
+import { formatIssue } from './format-issue.js';
 import { handleIssue } from './handle-issue.js';
 import type {
   BotIssueResult,
@@ -8,20 +10,32 @@ import type {
 } from './models/handle-bot-issues.model.js';
 import type { CommentWriter } from './models/handle-issue.model.js';
 
-/** Obsługuje po kolei wszystkie zadania bota z listy; błąd jednego zadania nie przerywa pozostałych. */
+/**
+ * Wypisuje zadania bota i obsługuje je po kolei; błąd jednego zadania nie przerywa pozostałych.
+ * Postęp na bieżąco przekazuje do `log`, domyślnie do konsoli.
+ */
 export async function handleBotIssues(
   jira: HandleBotIssuesJira,
   config: HandleBotIssuesConfig,
   writeComment: CommentWriter,
+  log: (message: string) => void = console.log,
 ): Promise<BotIssueResult[]> {
   const issues: JiraIssue[] = await findBotIssues(jira, config);
+  const types: string = [...config.ISSUE_TYPES].join(', ');
+  log(`Zadania bota (${types}) w statusie "${config.TRIGGER_STATUS}": ${issues.length}`);
+  for (const issue of issues) log(formatIssue(issue));
+
   const results: BotIssueResult[] = [];
   for (const { key } of issues) {
+    log(`${key}: rozpoczynam obsługę`);
+    let result: BotIssueResult;
     try {
-      results.push({ key, ...(await handleIssue(key, jira, config, writeComment)) });
+      result = { key, ...(await handleIssue(key, jira, config, writeComment)) };
     } catch (error) {
-      results.push({ key, outcome: 'failed', error });
+      result = { key, outcome: 'failed', error };
     }
+    log(describeResult(result));
+    results.push(result);
   }
   return results;
 }

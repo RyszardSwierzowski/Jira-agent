@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ClaudeEffort } from '../claude/models/claude.model.js';
+import { ClaudeEffort, ClaudeModel } from '../claude/models/claude.model.js';
 import { IssueType } from '../jira/models/issue-type.model.js';
 import { JiraStatus } from '../jira/models/status.model.js';
 import type { Config } from './models/env.model.js';
@@ -24,17 +24,26 @@ const schema: z.ZodType<Config, unknown> = z
       )
       .pipe(z.array(z.enum(IssueType)).min(1, 'podaj TASK, SUBTASK albo oba po przecinku'))
       .transform((types) => new Set(types)),
-    // Wartość trafia do polecenia powłoki, więc dopuszczamy tylko bezpieczne znaki.
-    CLAUDE_MODEL: z
-      .string()
-      .regex(/^[a-z0-9][a-z0-9.-]*$/i, 'niepoprawna nazwa modelu')
-      .default('opus'),
+    // Bez wartości domyślnej: model trzeba wskazać jawnie.
+    CLAUDE_MODEL: z.enum(
+      ClaudeModel,
+      `podaj model Claude: ${Object.values(ClaudeModel).join(', ')}`,
+    ),
     CLAUDE_EFFORT: z.enum(ClaudeEffort).default(ClaudeEffort.Low),
   })
   // Zmiana statusu chroni przed ponowną obsługą zadania, więc statusy muszą się różnić.
   .refine((c) => c.TRIGGER_STATUS !== c.TARGET_STATUS, {
     path: ['TARGET_STATUS'],
     message: 'musi być inny niż TRIGGER_STATUS',
+  })
+  // „W toku” bot ustawia sam na czas pracy.
+  .refine((c) => c.TRIGGER_STATUS !== JiraStatus.InProgress, {
+    path: ['TRIGGER_STATUS'],
+    message: `nie może być "${JiraStatus.InProgress}", bo bot ustawia go na czas pracy`,
+  })
+  .refine((c) => c.TARGET_STATUS !== JiraStatus.InProgress, {
+    path: ['TARGET_STATUS'],
+    message: `nie może być "${JiraStatus.InProgress}", bo bot ustawia go na czas pracy`,
   });
 
 /** Wczytuje i waliduje konfigurację; rzuca błąd z listą wszystkich niepoprawnych zmiennych. */

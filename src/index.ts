@@ -1,13 +1,15 @@
-import { findBotIssues } from './agent/find-bot-issues.js';
-import { formatIssue } from './agent/format-issue.js';
+import { describeError } from './agent/describe-result.js';
+import { handleBotIssues } from './agent/handle-bot-issues.js';
+import type { BotIssueResult } from './agent/models/handle-bot-issues.model.js';
+import { writeComment } from './agent/write-comment.js';
 import { loadConfig } from './config/env.js';
 import type { Config } from './config/models/env.model.js';
 import { createJiraClient } from './jira/client.js';
-import type { JiraClient, JiraIssue, JiraUser } from './jira/models/client.model.js';
+import type { JiraClient, JiraUser } from './jira/models/client.model.js';
 
 /**
- * Sprawdza konfigurację i połączenie z Jirą, a potem jednorazowo wypisuje zadania bota czekające na obsługę.
- * Rzuca błąd, gdy token nie należy do konta BOT_ACCOUNT_ID.
+ * Sprawdza konfigurację i połączenie z Jirą, a potem raz obsługuje czekające zadania bota (zmienia dane w Jirze).
+ * Rzuca błąd, gdy token nie należy do konta BOT_ACCOUNT_ID; nieudane zadania sygnalizuje kodem wyjścia 1.
  */
 async function main(): Promise<void> {
   const config: Config = loadConfig();
@@ -22,13 +24,13 @@ async function main(): Promise<void> {
   }
   console.log('BOT_ACCOUNT_ID zgodne z kontem tokenu.');
 
-  const issues: JiraIssue[] = await findBotIssues(jira, config);
-  const types: string = [...config.ISSUE_TYPES].join(', ');
-  console.log(`Zadania bota (${types}) w statusie "${config.TRIGGER_STATUS}": ${issues.length}`);
-  for (const issue of issues) console.log(formatIssue(issue));
+  const results: BotIssueResult[] = await handleBotIssues(jira, config, (issue) =>
+    writeComment(issue, config),
+  );
+  if (results.some((result) => result.outcome === 'failed')) process.exitCode = 1;
 }
 
 main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : error);
+  console.error(describeError(error));
   process.exit(1);
 });
