@@ -1,157 +1,87 @@
-# Jira Agent – plan nauki i realizacji
+# Jira Agent – stan projektu
 
-> Dokument żywy. Aktualizowany po każdym etapie (checkboxy, dziennik, decyzje).
-> Ostatnia aktualizacja: 2026-12-23 (etapy 0–1 ukończone; etap 2 czeka na test zapisu na żywo)
+> Dokument opisuje, **co jest zrobione i jak działa**, a nie co planujemy. Aktualizowany po każdym postępie.
+> Ostatnia aktualizacja: 2026-12-29
 
-## 1. Cel
+## 1. Czym jest aplikacja
 
-Aplikacja, która wykrywa **przypisanie zadania Jira do użytkownika-bota w określonym statusie** i wykonuje akcję.
-Na start: **dodanie komentarza + zmiana statusu**. Docelowo: analiza zadania przez **Claude CLI** (`claude -p`).
-Ma działać **lokalnie (localhost, Windows)** oraz **w GitHub Actions**.
+Aplikacja Node.js + TypeScript, która obsługuje zadania Jira Cloud przypisane do konta bota: zmienia ich status i dodaje komentarz.
+Uruchamiana lokalnie, ręcznie z wiersza poleceń.
 
-## 2. Ustalenia z wywiadu
+## 2. Co działa
 
-| Temat                | Decyzja                                                                                                                         |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Jira                 | Cloud, darmowy plan (home.atlassian.com), użytkownik jest adminem                                                               |
-| Stack                | Node.js + TypeScript                                                                                                            |
-| Mechanizm wykrywania | Poznać **oba**: webhook (push) i polling (JQL), porównać                                                                        |
-| Doświadczenie        | Kilka lat programowania, REST API + tokeny OK; webhooki, Actions, tunele – do nauki                                             |
-| AI                   | Aplikacja ma docelowo wywoływać Claude CLI                                                                                      |
-| Tryb pracy           | Mieszany. **Przed każdym etapem pytam przez AskUserQuestion o podział zakresu: co robisz Ty, co ja. Decyzja należy do Ciebie.** |
+| Funkcja                    | Opis                                                                                                                                                 | Kod                                     | Sprawdzone                            |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- | ------------------------------------- |
+| Konfiguracja               | Wczytanie `.env` i walidacja (zod); błąd wymienia wszystkie niepoprawne zmienne; `TRIGGER_STATUS` musi różnić się od `TARGET_STATUS`                 | `src/config/env.ts`                     | testy, na żywo                        |
+| Kontrola połączenia        | `npm start` loguje się do Jiry i sprawdza, czy token należy do konta `BOT_ACCOUNT_ID`                                                                | `src/index.ts`                          | na żywo                               |
+| Odczyt z Jiry              | Konto bota, zadanie po kluczu, wyszukiwanie JQL ze stronicowaniem, dostępne przejścia                                                                | `src/jira/client.ts`                    | testy; na żywo `getMyself` i `search` |
+| Zapis do Jiry              | Komentarz (tekst zamieniany na ADF), zmiana statusu po nazwie                                                                                        | `src/jira/client.ts`, `src/jira/adf.ts` | testy; **na żywo jeszcze nie**        |
+| Błędy API                  | Rozróżnianie 401, 403, 404 i 429 (z czasem z `Retry-After`)                                                                                          | `src/jira/errors.ts`                    | testy                                 |
+| Obsługa zadania przez bota | Jeśli zadanie jest przypisane do bota i ma status wyzwalający: zmiana statusu, potem komentarz z losowym zdaniem; w innym razie pominięcie z powodem | `src/agent/handle-issue.ts`             | testy; **na żywo jeszcze nie**        |
 
-## 3. Weryfikacja założeń (wykonalność)
+### Komendy CLI
 
-| Założenie                                   | Werdykt            | Uwagi                                                                                                                                                                                                                                |
-| ------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Wykryć przypisanie do bota w danym statusie | ✅ Wykonalne       | Webhook `jira:issue_updated` (changelog zawiera pole `assignee`) lub polling JQL: `assignee = "bot" AND status = "X"`                                                                                                                |
-| Dodać komentarz i zmienić status            | ✅ Wykonalne       | `POST /rest/api/3/issue/{key}/comment` (treść w formacie ADF, nie zwykły tekst); status przez `GET/POST /issue/{key}/transitions` (zmiana statusu = wykonanie _transition_ po jego `id`, nie wpisanie nazwy)                         |
-| Bot jako „użytkownik”                       | ⚠️ Z zastrzeżeniem | Jira Cloud nie ma darmowych kont-botów. Trzeba osobnego konta Atlassian (drugi e-mail, zajmuje 1 z 10 miejsc na planie Free) + jego API token. Alternatywa: konto serwisowe (service account) – do sprawdzenia, czy dostępne na Free |
-| Działanie lokalne – webhook                 | ⚠️ Wymaga tunelu   | Jira Cloud nie dotrze do `localhost`. Potrzebny ngrok / cloudflared (publiczny URL → localhost)                                                                                                                                      |
-| Działanie lokalne – polling                 | ✅ Bez tunelu      | Aplikacja sama pyta Jirę; opóźnienie = interwał                                                                                                                                                                                      |
-| GitHub Actions – webhook                    | ⚠️ Nie wprost      | Runner jest tymczasowy, nie hostuje serwera. Wzorzec: Jira Automation → „Send web request” → GitHub `repository_dispatch` (wymaga PAT w nagłówku) → workflow uruchamia jednorazowy skrypt                                            |
-| GitHub Actions – polling                    | ✅ Wykonalne       | `schedule: cron`, minimum 5 min, bywa opóźniany; na darmowych repo działa, ale to „prawie real-time”                                                                                                                                 |
-| Claude CLI w aplikacji                      | ✅ Wykonalne       | `claude -p "…"` (tryb nieinteraktywny). Lokalnie logowanie kontem; w Actions potrzebny `ANTHROPIC_API_KEY` jako secret. Wymaga instalacji CLI na runnerze                                                                            |
-| Jira Automation na Free                     | ⚠️ Limity          | Plan Free ma niski limit uruchomień reguł miesięcznie (zweryfikować aktualną wartość) – dobre do nauki, nie na produkcję                                                                                                             |
+`npm run cli -- <komenda>`:
 
-**Wniosek:** całość jest wykonalna. Jeden kod rdzenia (`handleIssue(issueKey)`) może być wywoływany z trzech wejść: serwer webhook (lokalnie + tunel), pętla polling (lokalnie) i jednorazowy skrypt w Actions. Dlatego architektura ma oddzielać **wejście** (jak dowiedzieć się o zdarzeniu) od **logiki** (co zrobić).
+| Komenda                     | Działanie                                    |
+| --------------------------- | -------------------------------------------- |
+| `me`                        | dane konta bota                              |
+| `issue <KLUCZ>`             | podgląd zadania                              |
+| `search "<JQL>"`            | wyszukiwanie zadań                           |
+| `comment <KLUCZ> "<tekst>"` | dodanie komentarza                           |
+| `transitions <KLUCZ>`       | dostępne przejścia                           |
+| `move <KLUCZ> "<status>"`   | przeniesienie do statusu                     |
+| `handle <KLUCZ>`            | obsługa zadania jak bot (status + komentarz) |
 
-## 4. Architektura docelowa (szkic)
+## 3. Obecne ograniczenia
+
+- Aplikacja **nie wykrywa przypisania sama**: obsługę zadania trzeba uruchomić ręcznie komendą `handle`.
+- Treść komentarza to losowe zdanie; aplikacja nie analizuje zadania i nie korzysta z AI.
+- Gdy po zmianie statusu zawiedzie sam komentarz, bot go nie ponowi.
+- Przy błędzie 429 aplikacja podaje czas oczekiwania, ale nie ponawia zapytania.
+- Nazwy statusów są wpisane w enumie `JiraStatus` po polsku; zmiana języka konta bota lub workflow wymaga jego aktualizacji.
+
+## 4. Jak to jest zbudowane
 
 ```
- [wejście]                         [rdzeń]                    [wyjście]
- webhook server (Express/Fastify) ┐
- polling loop (JQL)               ├─> handleIssue(key) ─────> Jira client (komentarz, transition)
- GitHub Actions (dispatch/cron)   ┘        │
-                                           └─> (później) Claude CLI
- config: .env lokalnie, GitHub Secrets w Actions
+src/cli.ts, src/index.ts   wejście (komendy, kontrola połączenia)
+src/agent/                 logika bota: handleIssue(key)
+src/jira/                  klient Jira REST API v3
+src/config/                konfiguracja z .env
+tests/                     testy vitest (układ jak w src/)
 ```
 
-Zasady: idempotencja (nie obsłużyć dwa razy tego samego zadania – np. po zmianie statusu lub etykiecie), sekrety nigdy w repo, logi z kluczem zadania.
+- Wejście jest oddzielone od logiki: `handleIssue` nie wie, skąd przyszedł klucz zadania.
+- Najpierw zmiana statusu, potem komentarz: nowy status blokuje ponowną obsługę, więc nieudane próby nie mnożą komentarzy.
+- Sekrety tylko w `.env` (w `.gitignore`).
 
 ### Biblioteki (zasada dla agentów)
 
 - Do Jiry i GitHuba agenci używają **bibliotek oficjalnych**, jeśli istnieją.
 - **GitHub:** `octokit` / `@octokit/rest` (API), `@actions/core` i `@actions/github` (kod w Actions).
-- **Jira Cloud:** nie znamy oficjalnego klienta REST dla Node.js, więc zostaje własny klient (`src/jira/client.ts`) na oficjalnym REST API v3. Biblioteka społecznościowa (np. `jira.js`) tylko po wyraźnej zgodzie.
+- **Jira Cloud:** nie znamy oficjalnego klienta REST dla Node.js, więc jest własny klient (`src/jira/client.ts`) na oficjalnym REST API v3. Biblioteka społecznościowa (np. `jira.js`) tylko po wyraźnej zgodzie.
 - Każda nowa zależność przechodzi przez skill `add-library` (podsumowanie i zgoda przed instalacją).
 
-## 5. Plan etapów
+## 5. Czego dowiedzieliśmy się o Jirze
 
-Każdy etap: cel → zakres (dzielimy przez AskUserQuestion) → kryterium ukończenia.
-Legenda wykonawcy: **T** = Ty, **J** = ja, **T+J** = razem. Kolumna „Kto” jest proponowana; ostateczny podział ustalamy przed etapem.
+- Bot to zwykłe konto Atlassian założone na drugi e-mail.
+- Token z zakresami nie działa przez `*.atlassian.net`, dlatego używamy zwykłego tokenu.
+- Stary endpoint `/search` wycofano; działa `/search/jql`.
+- Status zmienia się przez wykonanie przejścia (_transition_) po `id`, a nie przez wpisanie nazwy.
+- API zwraca nazwy statusów w języku konta bota (`Do zrobienia`), ale JQL ich nie rozumie: trzeba użyć `To Do` albo id statusu.
 
-### Etap 0 – Przygotowanie środowiska Jira
+## 6. Dziennik postępów
 
-- [x] Utworzyć projekt testowy w Jirze z workflow (np. To Do → In Progress → Done)
-- [x] Założyć konto bota (drugi e-mail) i dodać do projektu
-- [x] Wygenerować API token bota (id.atlassian.com → Security → API tokens)
-- [x] Sprawdzić `GET /rest/api/3/myself` przez curl/Postman
-- **Kryterium:** curl zwraca dane konta bota.
-- **Zakres (decyzja zmieniona 2026-12-20):** Ty wykonujesz kroki w Jirze, ja mówię co dokładnie kliknąć/wpisać (bez czytania dokumentacji przez Ciebie). Weryfikacja wyniku i debugowanie – ja.
+Numery etapów w starszych wpisach odnoszą się do pierwotnego planu (`git show 133eb48:PLAN.md`).
 
-### Etap 1 – Szkielet projektu TypeScript
-
-- [x] `package.json`, tsconfig, ESLint/Prettier, `.env.example`, `.gitignore`
-- [x] Walidacja konfiguracji (zod) + test jednostkowy (`src/config/env.ts`)
-- [x] Przegląd przez Ciebie i uzupełnienie lokalnego `.env` (aplikacja wstała z prawdziwym `.env`)
-- **Kryterium:** `npm run dev` startuje i wczytuje config. **Kto:** J (szkielet) + T (przegląd).
-- **Zakres (decyzja 2026-12-20):** szkielet robię ja, Ty przeglądasz i tworzysz lokalny `.env` z własnym tokenem.
-- **Stan:** `typecheck`, `lint` i `test` przechodzą; `npm start` bez `.env` kończy się czytelnym błędem walidacji (zgodnie z założeniem).
-
-### Etap 2 – Klient Jira (REST)
-
-- [x] `getMyself`, `getIssue`, `searchIssues(jql)` (endpoint `/search/jql` – stary `/search` został wycofany)
-- [x] `addComment` (ADF), `getTransitions`, `transitionIssue`
-- [x] Obsługa błędów (401/403/404/429)
-- [ ] Ręczny test zapisu na żywo: `comment` i `move` na zadaniu testowym (zrobi użytkownik)
-- **Kryterium:** skrypt CLI dodaje komentarz i przenosi zadanie do wskazanego statusu. **Kto:** J (zmiana zakresu).
-- **Zakres (decyzja zmieniona 2026-12-20):** cały etap 2 robi Claude, użytkownik przegląda. Wcześniej: użytkownik pisze, Claude prowadzi. Etap 1 zamknięty.
-- **Stan:** kod w `src/jira/` (`client.ts`, `adf.ts`, `errors.ts`, modele w `models/`) i `src/cli.ts` (`npm run cli -- <komenda>`); testy zielone. Na żywo sprawdzone tylko odczyty (`getMyself`, `search`).
-
-### Etap 3 – Rdzeń: `handleIssue`
-
-- [ ] Reguły: czy zadanie jest przypisane do bota i w statusie wyzwalającym
-- [ ] Akcja: komentarz + transition
-- [ ] Idempotencja (np. status docelowy sam blokuje ponowne wyzwolenie)
-- [ ] Testy jednostkowe (vitest) z mockiem klienta Jira
-- **Kryterium:** testy zielone; ręczne wywołanie dla klucza zadania działa.
-
-### Etap 4 – Polling (lokalnie)
-
-- [ ] Pętla z JQL i interwałem, zabezpieczenie przed nakładaniem się cykli
-- [ ] Graceful shutdown (Ctrl+C)
-- **Kryterium:** przypisanie zadania botowi w Jirze → w ≤ interwał pojawia się komentarz i zmiana statusu.
-
-### Etap 5 – Webhook (lokalnie + tunel)
-
-- [ ] Serwer HTTP z endpointem `/webhook`
-- [ ] Tunel (cloudflared lub ngrok), rejestracja webhooka w Jira (Settings → System → WebHooks) z filtrem JQL
-- [ ] Filtrowanie zdarzeń po changelogu (zmiana `assignee` na bota), weryfikacja sekretu/podpisu
-- [ ] Szybkie odpowiadanie 200 i przetwarzanie asynchroniczne
-- **Kryterium:** reakcja natychmiast po przypisaniu. Porównanie z pollingiem (opóźnienie, złożoność, niezawodność) zapisane w dzienniku.
-
-### Etap 6 – GitHub Actions
-
-- [ ] Wariant A: workflow `schedule` (polling jednorazowy) + secrets
-- [ ] Wariant B: Jira Automation → `repository_dispatch` → workflow
-- [ ] Ręczne uruchomienie `workflow_dispatch` do debugowania
-- **Kryterium:** oba warianty działają; spisane ograniczenia (opóźnienia crona, limity Automation).
-
-### Etap 7 – Integracja Claude CLI
-
-- [ ] Wywołanie `claude -p` z kontekstem zadania (tytuł, opis) z poziomu aplikacji
-- [ ] Komentarz w Jirze z odpowiedzią modelu
-- [ ] Lokalnie (logowanie kontem) oraz w Actions (`ANTHROPIC_API_KEY`)
-- [ ] Limity: timeout, rozmiar promptu, koszt, brak automatycznych zmian w kodzie bez zgody
-- **Kryterium:** bot odpowiada sensownym komentarzem na realnym zadaniu.
-
-### Etap 8 – Utwardzenie (opcjonalnie)
-
-- [ ] Retry z backoffem, obsługa limitów API, logowanie strukturalne
-- [ ] README z instrukcją uruchomienia, CI (lint + testy)
-
-## 6. Ryzyka i pytania otwarte
-
-- Czy webhooki administracyjne na planie Free wspierają podpis HMAC? Zweryfikować w etapie 5 w dokumentacji i na żywo.
-- Aktualny limit uruchomień Jira Automation na Free – zweryfikować przed etapem 6B.
-- Claude CLI w Actions: koszty API i sposób uwierzytelnienia – decyzja przed etapem 7.
-
-## 7. Dziennik postępów
-
-| Data       | Etap       | Co zrobiono                                                                                                                                                                                    | Wnioski / decyzje                                                                                                                                                                                                                                                                              |
-| ---------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-20 | Planowanie | Wywiad, weryfikacja wykonalności, powstał ten plan                                                                                                                                             | Całość wykonalna; kluczowe: konto bota, tunel dla webhooka, `repository_dispatch` dla Actions                                                                                                                                                                                                  |
-| 2026-12-20 | Etap 0     | Ustalono zakres: Ty robisz manualnie                                                                                                                                                           | PLAN.md zostaje w katalogu głównym (nie w `.claude/`)                                                                                                                                                                                                                                          |
-| 2026-12-20 | Etap 0     | **Etap 0 ukończony.** Projekt testowy, konto bota i token działają; `/myself` zwraca konto bota (`active: true`, `accountType: atlassian`). Zwykły alias/drugi e-mail wystarczył na konto bota | Token z zakresami nie działa przez `*.atlassian.net` (błąd „Client must be authenticated”) – używamy zwykłego tokenu; zakresy Classic (`read:jira-work`, `write:jira-work`, `read:jira-user`) + brama `api.atlassian.com/ex/jira/{cloudId}` dopiero w etapie 8. Adres bazowy trzymamy w `.env` |
-| 2026-12-20 | Etap 0     | Zmiana zakresu: Ty klikasz, ja instruuję krok po kroku                                                                                                                                         | Punkty o wielu zadaniach naraz (częściowa awaria, izolacja błędów, równoległość) dopiszemy przed etapem 3                                                                                                                                                                                      |
-| 2026-12-23 | Etap 2     | Układ kodu: testy w `tests/`, modele w `src/<obszar>/models/*.model.ts` (skille `test-layout`, `model-layout`)                                                                                 | Jira i GitHub: biblioteki oficjalne, jeśli istnieją; nowe zależności przez skill `add-library`                                                                                                                                                                                                 |
-
-## 8. Materiały do nauki (do przejrzenia w odpowiednich etapach)
-
-- Jira Cloud REST API v3: issues, comments, transitions, search/jql (developer.atlassian.com/cloud/jira/platform/rest/v3)
-- Jira Cloud webhooks (jira:issue_updated, changelog, filtr JQL)
-- Atlassian Document Format (ADF) – format komentarzy
-- GitHub Actions: `schedule`, `workflow_dispatch`, `repository_dispatch`, secrets
-- Claude Code CLI: tryb nieinteraktywny `-p`
-- cloudflared / ngrok – quick tunnels
+| Data       | Etap         | Co zrobiono                                                                                                                                                                                    | Wnioski / decyzje                                                                                                                                                                                                                                                                              |
+| ---------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-20 | Planowanie   | Wywiad, weryfikacja wykonalności, powstał ten plan                                                                                                                                             | Całość wykonalna; kluczowe: konto bota, tunel dla webhooka, `repository_dispatch` dla Actions                                                                                                                                                                                                  |
+| 2026-12-20 | Etap 0       | Ustalono zakres: Ty robisz manualnie                                                                                                                                                           | PLAN.md zostaje w katalogu głównym (nie w `.claude/`)                                                                                                                                                                                                                                          |
+| 2026-12-20 | Etap 0       | **Etap 0 ukończony.** Projekt testowy, konto bota i token działają; `/myself` zwraca konto bota (`active: true`, `accountType: atlassian`). Zwykły alias/drugi e-mail wystarczył na konto bota | Token z zakresami nie działa przez `*.atlassian.net` (błąd „Client must be authenticated”) – używamy zwykłego tokenu; zakresy Classic (`read:jira-work`, `write:jira-work`, `read:jira-user`) + brama `api.atlassian.com/ex/jira/{cloudId}` dopiero w etapie 8. Adres bazowy trzymamy w `.env` |
+| 2026-12-20 | Etap 0       | Zmiana zakresu: Ty klikasz, ja instruuję krok po kroku                                                                                                                                         | Punkty o wielu zadaniach naraz (częściowa awaria, izolacja błędów, równoległość) dopiszemy przed etapem 3                                                                                                                                                                                      |
+| 2026-12-23 | Etap 2       | Układ kodu: testy w `tests/`, modele w `src/<obszar>/models/*.model.ts` (skille `test-layout`, `model-layout`)                                                                                 | Jira i GitHub: biblioteki oficjalne, jeśli istnieją; nowe zależności przez skill `add-library`                                                                                                                                                                                                 |
+| 2026-12-23 | Etap 3       | Dodano `handleIssue`, komendę CLI `handle` i walidację, że `TRIGGER_STATUS` różni się od `TARGET_STATUS`                                                                                       | Status zmieniamy przed komentarzem, żeby nieudane próby nie mnożyły komentarzy. Plan jest elastyczny: kolejne funkcje wybieramy na bieżąco                                                                                                                                                     |
+| 2026-12-23 | Etap 3       | Enum `JiraStatus` (`src/jira/models/status.model.ts`): klucze angielskie, wartości z odpowiedzi API; konfiguracja przyjmuje tylko te wartości                                                  | API zwraca nazwy w języku konta bota (`Do zrobienia`), ale JQL ich nie rozumie (działa `To Do` albo id statusu), co trzeba uwzględnić w etapie 4. Zmiana języka konta lub workflow wymaga aktualizacji enuma                                                                                   |
+| 2026-12-23 | Etap 3       | PoC: komentarz bota informuje o pobraniu zadania i zawiera losowe zdanie do 5 wyrazów (`src/agent/random-sentence.ts`)                                                                         | Zdanie powstaje lokalnie z list słów; w etapie 7 zastąpi je odpowiedź Claude CLI                                                                                                                                                                                                               |
+| 2026-12-29 | Dokumentacja | PLAN.md opisuje stan projektu zamiast planu etapów                                                                                                                                             | Zapisujemy to, co zrobione; typecheck i lint czyste, 29 testów zielonych                                                                                                                                                                                                                       |

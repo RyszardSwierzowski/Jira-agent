@@ -1,4 +1,7 @@
+import { handleIssue } from './agent/handle-issue.js';
+import type { HandleIssueResult } from './agent/models/handle-issue.model.js';
 import { loadConfig } from './config/env.js';
+import type { Config } from './config/models/env.model.js';
 import { createJiraClient } from './jira/client.js';
 import type { JiraClient, JiraIssue } from './jira/models/client.model.js';
 import { JiraApiError } from './jira/models/errors.model.js';
@@ -9,12 +12,14 @@ const USAGE: string = `Użycie: npm run cli -- <komenda> [argumenty]
   search "<JQL>"              wyszukiwanie zadań
   comment <KLUCZ> "<tekst>"   dodaj komentarz
   transitions <KLUCZ>         dostępne przejścia
-  move <KLUCZ> "<status>"     przenieś zadanie do statusu`;
+  move <KLUCZ> "<status>"     przenieś zadanie do statusu
+  handle <KLUCZ>              obsłuż zadanie jak bot (status + komentarz)`;
 
 /** Wykonuje komendę podaną w argumentach wiersza poleceń, a bez znanej komendy wypisuje pomoc. */
 async function main(): Promise<void> {
   const [command, ...args] = process.argv.slice(2);
-  const jira: JiraClient = createJiraClient(loadConfig());
+  const config: Config = loadConfig();
+  const jira: JiraClient = createJiraClient(config);
   /** Zwraca argument o danym indeksie albo rzuca błąd z instrukcją użycia. */
   const need = (index: number, name: string): string => {
     const value: string | undefined = args[index];
@@ -56,6 +61,16 @@ async function main(): Promise<void> {
       const key: string = need(0, 'KLUCZ');
       await jira.transitionIssueToStatus(key, need(1, 'status'));
       console.log(`${key} przeniesione.`);
+      break;
+    }
+    case 'handle': {
+      const key: string = need(0, 'KLUCZ');
+      const result: HandleIssueResult = await handleIssue(key, jira, config);
+      console.log(
+        result.outcome === 'handled'
+          ? `${key}: obsłużone, komentarz id=${result.commentId}`
+          : `${key}: pominięte (${result.reason})`,
+      );
       break;
     }
     default:
