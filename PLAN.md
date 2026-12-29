@@ -6,25 +6,46 @@
 ## 1. Czym jest aplikacja
 
 Aplikacja Node.js + TypeScript, która obsługuje zadania Jira Cloud przypisane do konta bota: zmienia ich status i dodaje komentarz napisany przez Claude (Claude CLI).
-Uruchamiana lokalnie, ręcznie z wiersza poleceń.
+Uruchamiana lokalnie z wiersza poleceń: po starcie raz obsługuje czekające zadania.
+To PoC: Claude pisze tylko komentarz, nie wykonuje jeszcze treści zadania.
 
 ## 2. Co działa
 
-| Funkcja                    | Opis                                                                                                                                                                                                                                                                                                                                                 | Kod                                         | Sprawdzone                            |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------- |
-| Konfiguracja               | Wczytanie `.env` i walidacja (zod); błąd wymienia wszystkie niepoprawne zmienne; `TRIGGER_STATUS` musi różnić się od `TARGET_STATUS` i żaden nie może być „W toku”; `ISSUE_TYPES` wybiera rodzaje zadań: `TASK` (zadania główne), `SUBTASK` albo oba (domyślnie); `CLAUDE_MODEL` jest wymagany (enum `ClaudeModel`: Haiku 5.5, Sonnet 5.6, Opus 5.6) | `src/config/env.ts`                         | testy, na żywo                        |
-| Kontrola połączenia        | `npm start` loguje się do Jiry i sprawdza, czy token należy do konta `BOT_ACCOUNT_ID`                                                                                                                                                                                                                                                                | `src/index.ts`                              | na żywo                               |
-| Odczyt z Jiry              | Konto bota, zadanie po kluczu, wyszukiwanie JQL ze stronicowaniem, dostępne przejścia                                                                                                                                                                                                                                                                | `src/jira/client.ts`                        | testy; na żywo `getMyself` i `search` |
-| Lista zadań bota           | Zadania przypisane do bota w statusie wyzwalającym, rodzaju z `ISSUE_TYPES`, od najstarszego (najwyżej 100); komenda `assigned` wypisuje klucz, tytuł, status i przypisane konto, niczego nie zmienia                                                                                                                                                | `src/agent/find-bot-issues.ts`              | testy, na żywo                        |
-| Zapis do Jiry              | Komentarz (tekst zamieniany na ADF), zmiana statusu po nazwie                                                                                                                                                                                                                                                                                        | `src/jira/client.ts`, `src/jira/adf.ts`     | testy, na żywo                        |
-| Błędy API                  | Rozróżnianie 401, 403, 404 i 429 (z czasem z `Retry-After`)                                                                                                                                                                                                                                                                                          | `src/jira/errors.ts`                        | testy                                 |
-| Obsługa zadania przez bota | Jeśli zadanie jest przypisane do bota, ma rodzaj z `ISSUE_TYPES` i status wyzwalający: zmiana statusu na „W toku” i jej potwierdzenie, dopiero wtedy Claude pisze komentarz, potem dodanie komentarza i zmiana statusu na `TARGET_STATUS`; w innym razie pominięcie z powodem                                                                        | `src/agent/handle-issue.ts`                 | testy, na żywo                        |
-| Obsługa całej listy        | Start aplikacji (`npm start`, `npm run dev`) i komenda `handle-all` wypisują listę zadań bota i obsługują je raz, po kolei, z logiem na bieżąco; błąd jednego nie przerywa pozostałych                                                                                                                                                               | `src/agent/handle-bot-issues.ts`            | testy, na żywo                        |
-| Komentarz od Claude        | `claude -p` bez narzędzi, z limitem 120 s; aplikacja dopisuje model (z odpowiedzi CLI) i effort (z `CLAUDE_EFFORT`), a w konsoli wypisuje odpowiedź, model, effort, czas i szacowany koszt                                                                                                                                                           | `src/claude/`, `src/agent/write-comment.ts` | testy, na żywo                        |
+| Funkcja                    | Opis                                                                                                                                                                                                                                                                          | Kod                                         | Sprawdzone     |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | -------------- |
+| Konfiguracja               | Wczytanie `.env` i walidacja (zod); błąd wymienia wszystkie niepoprawne zmienne (lista zmiennych niżej)                                                                                                                                                                       | `src/config/env.ts`                         | testy, na żywo |
+| Kontrola połączenia        | Przy starcie, przed obsługą zadań: logowanie do Jiry i sprawdzenie, czy token należy do konta `BOT_ACCOUNT_ID`                                                                                                                                                                | `src/index.ts`                              | na żywo        |
+| Odczyt z Jiry              | Konto bota, zadanie po kluczu, wyszukiwanie JQL ze stronicowaniem, dostępne przejścia, lista statusów                                                                                                                                                                         | `src/jira/client.ts`                        | testy, na żywo |
+| Lista zadań bota           | Zadania przypisane do bota w statusie wyzwalającym, rodzaju z `ISSUE_TYPES`, od najstarszego (najwyżej 100); komenda `assigned` wypisuje klucz, tytuł, status i przypisane konto, niczego nie zmienia                                                                         | `src/agent/find-bot-issues.ts`              | testy, na żywo |
+| Zapis do Jiry              | Komentarz (tekst zamieniany na ADF), zmiana statusu po nazwie                                                                                                                                                                                                                 | `src/jira/client.ts`, `src/jira/adf.ts`     | testy, na żywo |
+| Błędy API                  | Rozróżnianie 401, 403, 404 i 429 (z czasem z `Retry-After`)                                                                                                                                                                                                                   | `src/jira/errors.ts`                        | testy          |
+| Obsługa zadania przez bota | Jeśli zadanie jest przypisane do bota, ma rodzaj z `ISSUE_TYPES` i status wyzwalający: zmiana statusu na „W toku” i jej potwierdzenie, dopiero wtedy Claude pisze komentarz, potem dodanie komentarza i zmiana statusu na `TARGET_STATUS`; w innym razie pominięcie z powodem | `src/agent/handle-issue.ts`                 | testy, na żywo |
+| Obsługa całej listy        | Start aplikacji (`npm start`, `npm run dev`) i komenda `handle-all` wypisują listę zadań bota i obsługują je raz, po kolei, z logiem na bieżąco; błąd jednego nie przerywa pozostałych, a aplikacja kończy się wtedy kodem 1                                                  | `src/agent/handle-bot-issues.ts`            | testy, na żywo |
+| Komentarz od Claude        | `claude -p` bez narzędzi, z limitem 120 s; aplikacja dopisuje model (z odpowiedzi CLI) i effort (z `CLAUDE_EFFORT`), a w konsoli wypisuje odpowiedź, model, effort, czas i szacowany koszt                                                                                    | `src/claude/`, `src/agent/write-comment.ts` | testy, na żywo |
+
+### Przebieg obsługi zadania
+
+1. Odczyt z Jiry: czy zadanie jest przypisane do bota, ma właściwy rodzaj i status `TRIGGER_STATUS`; jeśli nie, pominięcie.
+2. Zmiana statusu na „W toku” i ponowny odczyt, który ją potwierdza; bez tego Claude nie startuje.
+3. Osobne uruchomienie `claude -p` dla tego zadania: Claude pisze komentarz.
+4. Dodanie komentarza z podpisem (model i effort).
+5. Zmiana statusu na `TARGET_STATUS`.
+
+### Konfiguracja (`.env`)
+
+| Zmienna                                         | Znaczenie                                                                           |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `JIRA_BASE_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` | adres Jiry i dane logowania bota                                                    |
+| `BOT_ACCOUNT_ID`                                | konto, którego zadania obsługuje bot                                                |
+| `TRIGGER_STATUS`                                | status, z którego bot bierze zadania                                                |
+| `TARGET_STATUS`                                 | status po obsłudze; inny niż `TRIGGER_STATUS`, a żaden z nich nie może być „W toku” |
+| `ISSUE_TYPES`                                   | `TASK` (zadania główne), `SUBTASK` albo oba po przecinku; domyślnie oba             |
+| `CLAUDE_MODEL`                                  | wymagany: `claude-haiku-5-5`, `claude-sonnet-5-6` albo `claude-opus-5-6`            |
+| `CLAUDE_EFFORT`                                 | `low`, `medium`, `high`, `xhigh` albo `max`; domyślnie `low`                        |
 
 ### Komendy CLI
 
-`npm run cli -- <komenda>`:
+`npm run cli -- <komenda>`; dane w Jirze zmieniają `comment`, `move`, `handle` i `handle-all`:
 
 | Komenda                     | Działanie                                    |
 | --------------------------- | -------------------------------------------- |
@@ -42,9 +63,11 @@ Uruchamiana lokalnie, ręcznie z wiersza poleceń.
 
 - Aplikacja **nie wykrywa przypisania sama**: obsługuje listę raz, przy starcie albo komendą `handle` / `handle-all`.
 - `npm run dev` obsługuje listę ponownie po każdym zapisie pliku z kodem, więc od razu bierze nowe zadania z Jiry.
-- PoC: Claude pisze tylko komentarz (zna klucz i tytuł zadania), nie wykonuje treści zadania.
+- Claude zna tylko klucz i tytuł zadania, bez opisu i komentarzy.
 - Obsługa zadań wymaga zainstalowanego i zalogowanego Claude CLI.
 - Gdy w trakcie pracy zawiedzie Claude lub Jira, zadanie zostaje w „W toku” i bot go nie ponowi; trzeba je ręcznie cofnąć do `TRIGGER_STATUS`.
+- Zadanie cofnięte do `TRIGGER_STATUS` jest obsługiwane od nowa i dostaje kolejny komentarz.
+- Limit czasu (120 s) ma tylko Claude i jest wpisany w kod. Zapytania do Jiry nie mają własnego limitu, a całe zadanie i koszt Claude nie mają żadnego.
 - Dwie kopie aplikacji uruchomione w tej samej chwili mogą obsłużyć to samo zadanie: Jira nie daje zmiany statusu z warunkiem.
 - Przy błędzie 429 aplikacja podaje czas oczekiwania, ale nie ponawia zapytania.
 - Nazwy statusów są wpisane w enumie `JiraStatus` po polsku; zmiana języka konta bota lub workflow wymaga jego aktualizacji.
@@ -52,8 +75,8 @@ Uruchamiana lokalnie, ręcznie z wiersza poleceń.
 ## 4. Jak to jest zbudowane
 
 ```
-src/cli.ts, src/index.ts   wejście (komendy, kontrola połączenia)
-src/agent/                 logika bota: handleIssue(key)
+src/cli.ts, src/index.ts   wejście (komendy; start aplikacji i obsługa listy)
+src/agent/                 logika bota: lista zadań, obsługa zadania, treść komentarza
 src/claude/                uruchamianie Claude CLI
 src/jira/                  klient Jira REST API v3
 src/config/                konfiguracja z .env
@@ -73,7 +96,9 @@ tests/                     testy vitest (układ jak w src/)
 - **Jira Cloud:** nie znamy oficjalnego klienta REST dla Node.js, więc jest własny klient (`src/jira/client.ts`) na oficjalnym REST API v3. Biblioteka społecznościowa (np. `jira.js`) tylko po wyraźnej zgodzie.
 - Każda nowa zależność przechodzi przez skill `add-library` (podsumowanie i zgoda przed instalacją).
 
-## 5. Czego dowiedzieliśmy się o Jirze
+## 5. Czego się dowiedzieliśmy
+
+### Jira
 
 - Bot to zwykłe konto Atlassian założone na drugi e-mail.
 - Token z zakresami nie działa przez `*.atlassian.net`, dlatego używamy zwykłego tokenu.
@@ -81,6 +106,12 @@ tests/                     testy vitest (układ jak w src/)
 - Status zmienia się przez wykonanie przejścia (_transition_) po `id`, a nie przez wpisanie nazwy.
 - API zwraca nazwy statusów w języku konta bota (`Do zrobienia`), ale JQL ich nie rozumie: po cichu zwraca pustą listę. Trzeba użyć `To Do` albo id statusu (z `GET /status`).
 - W JQL subtaski wybiera `issuetype in subTaskIssueTypes()`, a zadania główne `not in`; w odpowiedzi API mówi o tym pole `issuetype.subtask`.
+
+### Claude CLI
+
+- Na Windowsie `claude` to plik `.cmd`, więc Node musi uruchamiać go przez powłokę; przy przerwaniu trzeba zamknąć też procesy potomne.
+- Wynik JSON zawiera model, czas i koszt, ale nie effort.
+- Koszt jest liczony według cennika API; przy logowaniu subskrypcją to szacunek, a nie opłata.
 
 ## 6. Dziennik postępów
 
@@ -108,3 +139,4 @@ Numery etapów w starszych wpisach odnoszą się do pierwotnego planu (`git show
 | 2026-12-29 | Status „W toku”  | Przed startem Claude bot przenosi zadanie do „W toku” i potwierdza to odczytem; komentarz dodaje przed zmianą na status docelowy                                                               | Decyzja użytkownika: Claude startuje tylko po udanej zmianie statusu. Po błędzie zadanie zostaje w „W toku”                                                                                                                                                                                    |
 | 2026-12-29 | Start aplikacji  | `npm start` i `npm run dev` od razu obsługują listę zadań bota (raz), a postęp każdego zadania jest logowany na bieżąco                                                                        | Podział: Claude kod i testy, użytkownik przegląd i pierwsze uruchomienie na żywo. Bez cyklicznego sprawdzania Jiry                                                                                                                                                                             |
 | 2026-12-29 | Test na żywo     | KAN-4 obsłużone przy starcie aplikacji: To Do → In Progress → komentarz → In Review                                                                                                            | Całość trwała ok. 4 s, więc status „W toku” łatwo przeoczyć na tablicy; widać go w historii zadania                                                                                                                                                                                            |
+| 2026-12-29 | Test na żywo     | KAN-3 i KAN-4 cofnięte do „Do zrobienia” i obsłużone w jednym uruchomieniu, po kolei, z osobnymi komentarzami                                                                                  | Obsługa listy, kolejność od najstarszego i `ISSUE_TYPES=SUBTASK` potwierdzone na żywo; ok. 4 s na zadanie                                                                                                                                                                                      |
