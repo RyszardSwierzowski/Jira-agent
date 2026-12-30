@@ -1,6 +1,6 @@
 # Jira Agent
 
-Bot, który obsługuje zadania Jira przypisane do jego konta: przenosi je do „W toku”, dodaje komentarz napisany przez Claude i przekazuje do weryfikacji. Stan projektu: [PLAN.md](PLAN.md), rzeczy do zrobienia: [src/TODO.md](src/TODO.md).
+Bot, który obsługuje zadania Jira przypisane do jego konta: przenosi je do „W toku”, dodaje komentarz napisany przez Claude i przekazuje do weryfikacji. Stan projektu: [AGENTS.md](AGENTS.md), rzeczy do zrobienia: [src/TODO.md](src/TODO.md).
 
 ## Uruchomienie lokalne
 

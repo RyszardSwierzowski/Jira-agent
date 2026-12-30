@@ -14,7 +14,7 @@ Domyślnie każde pytanie zadawaj przez narzędzie `AskUserQuestion`, a nie jako
 | Wymaganie można rozumieć na kilka sposobów, a wynik byłby inny                    | zapytaj                              |
 | Wybór technologii, nowa zależność (skill `add-library`), koszt lub bezpieczeństwo | zapytaj                              |
 | Zapis w prawdziwej Jirze, commit, push, usunięcie cudzych plików                  | zapytaj, jeśli użytkownik nie zlecił |
-| Odpowiedź jest w kodzie, PLAN.md lub dokumentacji                                 | sprawdź, nie pytaj                   |
+| Odpowiedź jest w kodzie, AGENTS.md lub dokumentacji                                 | sprawdź, nie pytaj                   |
 | Jest oczywiste rozwiązanie, które łatwo zmienić                                   | wybierz je i napisz o tym            |
 | Podział pracy                                                                     | nie pytaj, całość robi Claude        |
 
@@ -31,7 +31,7 @@ Domyślnie każde pytanie zadawaj przez narzędzie `AskUserQuestion`, a nie jako
 
 - Przeczytaj całą odpowiedź: użytkownik często wpisuje własną treść, która zmienia lub rozszerza zakres. Ona jest ważniejsza niż opcje.
 - Jeśli użytkownik odrzuci pytanie, nie ponawiaj go w tej samej formie.
-- Ważne decyzje zapisz w dzienniku PLAN.md.
+- Ważne decyzje zapisz w dzienniku AGENTS.md.
 
 ## Wyjątek
 

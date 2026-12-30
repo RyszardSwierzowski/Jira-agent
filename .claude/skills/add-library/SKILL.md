@@ -18,7 +18,7 @@ Nie opieraj się na pamięci. Sprawdź w rejestrze i repozytorium:
 
 Czego nie udało się sprawdzić, opisz jako niesprawdzone.
 
-Dla Jiry i GitHuba obowiązuje zasada z PLAN.md: biblioteka oficjalna ma pierwszeństwo.
+Dla Jiry i GitHuba obowiązuje zasada z AGENTS.md: biblioteka oficjalna ma pierwszeństwo.
 
 ## 2. Przygotuj podsumowanie
 
@@ -39,4 +39,4 @@ Pokaż podsumowanie i zapytaj przez `AskUserQuestion`. Treść pytania ma być z
 
 1. Zainstaluj (`npm install <pakiet>` lub `npm install -D <pakiet>`). Akcje GitHub przypinaj do pełnego SHA commita.
 2. Uruchom `npm audit`, `npm run typecheck`, `npm run lint`, `npm test`.
-3. Dopisz decyzję w dzienniku PLAN.md (pakiet, powód, odrzucone alternatywy).
+3. Dopisz decyzję w dzienniku AGENTS.md (pakiet, powód, odrzucone alternatywy).

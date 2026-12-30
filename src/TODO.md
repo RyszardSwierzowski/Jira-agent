@@ -59,3 +59,59 @@ Nagłego zabicia aplikacji (np. z Menedżera zadań) nie da się obsłużyć w s
 ### Ograniczenie
 
 Logi na GitHubie są publiczne, więc na żadnym poziomie nie wolno wypisywać tokenów ani zmiennych środowiskowych.
+
+## Przepisanie projektu na angielski
+
+**Status:** do zrobienia, najpierw decyzja o zakresie.
+
+### Problem
+
+- Nazwy w kodzie są po angielsku, ale JSDoc, komentarze, komunikaty, opisy testów i dokumentacja po polsku.
+
+### Do decyzji
+
+- Zakres: tylko kod (JSDoc, komentarze, opisy testów), czy także komunikaty w konsoli, dokumentacja (`README.md`, `AGENTS.md`, `REFACTOR.md`, `src/*.md`), `CLAUDE.md` i skille.
+- Język komentarzy, które bot dodaje w Jirze, i poleceń dla Claude: to zmiana działania widoczna dla użytkowników Jiry.
+
+### Do zrobienia
+
+- [ ] Zmienić regułę w skillu `jsdoc` (dziś wymaga opisów po polsku), żeby nowy kod od razu powstawał po angielsku.
+- [ ] Przepisać JSDoc i komentarze w `src/` i `tests/` oraz opisy testów.
+- [ ] Przepisać pozostałe teksty z ustalonego zakresu; razem z komunikatami poprawić testy, które sprawdzają ich treść.
+
+### Ograniczenie
+
+Wartości `JiraStatus` (`src/models/jira/status.model.ts`) oraz `TRIGGER_STATUS` i `TARGET_STATUS` muszą zostać po polsku, dopóki konto bota ma polski język: API Jiry zwraca nazwy statusów w języku konta.
+
+## Czytelne nazwy zmiennych
+
+**Status:** do zrobienia.
+
+### Problem
+
+Część nazw nie mówi, do czego służy zmienna, i trzeba to odczytać z dalszego kodu. Przykłady (lista niepełna):
+
+| Plik                                 | Teraz                  | Co przechowuje                                                    | Propozycja                                          |
+| ------------------------------------ | ---------------------- | ----------------------------------------------------------------- | --------------------------------------------------- |
+| `src/agent/handle-issue.ts`          | `started`              | zadanie po zmianie statusu na „W toku”                            | `issueInProgress`                                   |
+| `src/agent/handle-selected-issue.ts` | `started`, `finished`  | komentarze o rozpoczęciu i zakończeniu                            | `startComment`, `endComment`                        |
+| `src/agent/handle-issue.ts`          | `text`, `reason`       | treść komentarza, powód pominięcia                                | `commentText`, `skipReason`                         |
+| `src/agent/find-bot-issues.ts`       | `wanted`, `ids`        | nazwa statusu wyzwalającego, id pasujących statusów               | `triggerStatusName`, `triggerStatusIds`             |
+| `src/jira/client.ts`                 | `wanted`, `text`       | nazwa statusu docelowego, treść odpowiedzi                        | `targetStatusName`, `responseText`                  |
+| `src/agent/write-joke.ts`            | `words`                | liczba wyrazów, a nie wyrazy                                      | `wordCount`                                         |
+| `src/agent/describe-answer.ts`       | `time`, `cost`         | czas w sekundach i koszt w dolarach, jako tekst                   | `durationSeconds`, `costUsd`                        |
+| `src/index.ts`                       | `me`                   | konto, do którego należy token                                    | `botAccount`                                        |
+| `src/cli.ts`                         | `need`                 | funkcja zwracająca wymagany argument                              | `requireArgument`                                   |
+| `src/config/env.ts`                  | `schema`, `c`          | schemat konfiguracji, sprawdzana konfiguracja                     | `configSchema`, `config`                            |
+| wiele plików                         | `key`, `run`, `s`, `t` | klucz zadania, funkcja uruchamiająca polecenie, status, przejście | `issueKey`, `commandRunner`, `status`, `transition` |
+
+### Do zrobienia
+
+- [ ] Przejrzeć zmienne, parametry i stałe w `src/` i `tests/` i zmienić nazwy, które nie mówią, do czego służą.
+- [ ] Zapisać zasadę nazywania w skillu projektu, żeby nowy kod od razu ją spełniał.
+- [ ] Po zmianie poprawić JSDoc, który odwołuje się do starych nazw.
+
+### Ograniczenie
+
+- Zmieniają się tylko nazwy, bez zmiany działania aplikacji.
+- Bez zmian zostają nazwy narzucone z zewnątrz: zmienne środowiskowe (`.env`, `bot.yml`) oraz pola odpowiedzi Jiry i Claude CLI (np. `accountId`, `total_cost_usd`).

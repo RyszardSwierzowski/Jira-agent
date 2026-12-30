@@ -12,6 +12,7 @@ import type {
 } from '../models/jira/client.model.js';
 import { JiraApiError } from '../models/jira/errors.model.js';
 import { HttpStatus } from '../models/jira/http.model.js';
+import { getNumberOrUndefined } from '../utils/utils.js';
 
 const PAGE_SIZE: number = 50;
 
@@ -35,12 +36,14 @@ export function createJiraClient(config: JiraConfig, fetchImpl: typeof fetch = f
     const status: HttpStatus = HttpStatus.fromCode(response.status);
 
     if (!response.ok) {
-      const retryAfter: number = Number(response.headers.get('retry-after'));
+      const retryAfter: number | undefined = getNumberOrUndefined(
+        response.headers.get('retry-after'),
+      );
       throw new JiraApiError(
         `Jira ${method} ${path} -> HTTP ${status.code} (${status.description})`,
         status,
         kindFromStatus(status),
-        Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined,
+        retryAfter !== undefined && retryAfter > 0 ? retryAfter : undefined,
       );
     }
 

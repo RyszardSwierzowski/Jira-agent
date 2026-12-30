@@ -1,6 +1,6 @@
 # Jira Agent
 
-Aplikacja Node.js + TypeScript, która reaguje na przypisanie zadania Jira do bota. Aktualny stan projektu (co działa, ograniczenia, budowa, dziennik) jest w [PLAN.md](PLAN.md). Przeczytaj go na początku sesji i aktualizuj po każdym postępie. Zapisuj w nim to, co jest zrobione, a nie plany.
+Aplikacja Node.js + TypeScript, która reaguje na przypisanie zadania Jira do bota. Aktualny stan projektu (co działa, ograniczenia, budowa, dziennik) jest w [AGENTS.md](AGENTS.md). Przeczytaj go na początku sesji i aktualizuj po każdym postępie. Zapisuj w nim to, co jest zrobione, a nie plany.
 
 ## Zasady współpracy
 

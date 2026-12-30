@@ -11,6 +11,7 @@ import type { Config } from './models/config/env.model.js';
 import { createJiraClient } from './jira/client.js';
 import type { JiraClient, JiraIssue } from './models/jira/client.model.js';
 
+/** Instrukcja użycia z listą komend; wypisywana bez znanej komendy i dołączana do błędu o brakującym argumencie. */
 const USAGE: string = `Użycie: npm run cli -- <komenda> [argumenty]
   me                          dane konta bota
   issue <KLUCZ>               podgląd zadania
