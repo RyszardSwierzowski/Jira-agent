@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, type Mock } from 'vitest';
 import type { Config } from '../../src/config/models/env.model.js';
 import { createJiraClient } from '../../src/jira/client.js';
+import type { AdfDoc } from '../../src/jira/models/adf.model.js';
 import type { JiraIssue } from '../../src/jira/models/client.model.js';
 import { JiraApiError } from '../../src/jira/models/errors.model.js';
 import { HttpStatus } from '../../src/jira/models/http.model.js';
@@ -70,6 +71,16 @@ describe('jira client', () => {
     const body: { body: { type: string; content: unknown[] } } = JSON.parse(init.body as string);
     expect(body.body.type).toBe('doc');
     expect(body.body.content).toHaveLength(2);
+  });
+
+  it('updateComment podmienia treść komentarza o podanym id', async () => {
+    const { fetchMock, jira } = setup(json({ id: '10001' }));
+    const body: AdfDoc = { type: 'doc', version: 1, content: [{ type: 'paragraph' }] };
+    await jira.updateComment('JAT-1', '10001', body);
+    const { url, init } = call(fetchMock);
+    expect(url).toBe('https://example.atlassian.net/rest/api/3/issue/JAT-1/comment/10001');
+    expect(init.method).toBe('PUT');
+    expect(JSON.parse(init.body as string)).toEqual({ body });
   });
 
   it('getStatuses pobiera statusy z /status', async () => {

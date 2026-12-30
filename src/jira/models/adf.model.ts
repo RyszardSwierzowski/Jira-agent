@@ -8,5 +8,12 @@ export interface AdfDoc {
 /** Akapit ADF; brak `content` oznacza pusty akapit. */
 export interface AdfParagraph {
   type: 'paragraph';
-  content?: { type: 'text'; text: string }[];
+  content?: AdfText[];
+}
+
+/** Fragment tekstu ADF; `marks` to formatowanie, na razie tylko przekreślenie. */
+export interface AdfText {
+  type: 'text';
+  text: string;
+  marks?: { type: 'strike' }[];
 }

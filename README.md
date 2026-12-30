@@ -8,11 +8,13 @@ Wymagane: Node.js 22+ i zalogowane Claude CLI.
 
 1. `npm ci`
 2. Skopiuj `.env.example` do `.env` i uzupełnij.
-3. `npm start` obsługuje listę zadań (zmienia dane w Jirze), a `npm run cli -- assigned` tylko ją wypisuje.
+3. Uruchom jedną z dwóch ścieżek (obie zmieniają dane w Jirze):
+   - `npm start` obsługuje raz całą listę zadań bota (`npm run cli -- assigned` tylko ją wypisuje),
+   - `npm start -- KAN-X` obsługuje tylko wskazane zadanie, niezależnie od jego statusu i osoby przypisanej: dodaje komentarz o rozpoczęciu, po 10 s przekreśla go i dopisuje żart od Claude, a na końcu dodaje komentarz o zakończeniu. Statusu nie zmienia; filtr `ISSUE_TYPES` obowiązuje.
 
 ## Uruchomienie w GitHub Actions
 
-Workflow [bot.yml](.github/workflows/bot.yml) obsługuje raz całą listę zadań bota. Repozytorium jest publiczne, więc logi uruchomień (tytuły zadań, odpowiedzi Claude) może czytać każdy.
+Workflow [bot.yml](.github/workflows/bot.yml) obsługuje raz całą listę zadań bota albo jedno zadanie, jeśli dostanie jego numer (parametr `issue_key`). Repozytorium jest publiczne, więc logi uruchomień (tytuły zadań, odpowiedzi Claude) może czytać każdy.
 
 ### 1. Sekrety
 
@@ -27,19 +29,24 @@ Pozostałe ustawienia (statusy, rodzaje zadań, model, effort) są w `bot.yml`; 
 
 ### 2. Uruchomienie ręczne
 
-Workflow musi być na gałęzi `main`. Actions → Jira bot → Run workflow.
+Workflow musi być na gałęzi `main`. Actions → Jira bot → Run workflow. Pole z numerem zadania jest opcjonalne: puste oznacza całą listę.
 
 ### 3. Uruchomienie z Jiry
 
 1. W GitHubie utwórz fine-grained personal access token: dostęp tylko do tego repozytorium, uprawnienie **Actions: Read and write**, krótka data ważności.
-2. W Jirze: ustawienia projektu → Automation → nowa reguła:
-   - wyzwalacz: zadanie przypisane (Work item assigned),
-   - warunek: osoba przypisana to bot, status „Do zrobienia”, typ Subtask,
-   - akcja: Send web request.
-3. Ustawienia akcji:
+2. W Jirze: ustawienia projektu → Automation → dwie reguły (reguła ma jeden wyzwalacz):
+
+   | Reguła            | Wyzwalacz                                  | Warunek                                        |
+   | ----------------- | ------------------------------------------ | ---------------------------------------------- |
+   | przypisanie       | Work item assigned                         | osoba przypisana to bot, status „Do zrobienia” |
+   | cofnięcie statusu | Work item transitioned, do: „Do zrobienia” | osoba przypisana to bot                        |
+
+3. W obu regułach akcja Send web request:
    - URL: `https://api.github.com/repos/RyszardSwierzowski/Jira-agent/actions/workflows/bot.yml/dispatches`
    - metoda: `POST`
-   - nagłówki: `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2026-03-10`
-   - treść (Custom data): `{"ref":"main"}`
+   - nagłówki: `Authorization: Bearer <token>`, `Accept: application/vnd.github+json`, `X-GitHub-Api-Version: 2026-03-10`, `User-Agent: jira-bot`
+   - treść (Custom data): `{"ref":"main","inputs":{"issue_key":"{{issue.key}}"}}`
+
+Z numerem zadania bot nie sprawdza statusu, więc każde uruchomienie dodaje nowe komentarze, także gdy jedno zadanie wyzwoli obie reguły. Treść `{"ref":"main"}` (bez numeru) uruchamia obsługę całej listy. Wynik żądania widać w Audit log reguły.
 
 Token widzi każdy, kto może edytować regułę. Dlatego ma tylko uprawnienie Actions: może uruchamiać workflow, ale nie zmieni kodu. Plan Free w Jirze pozwala na 100 uruchomień reguł miesięcznie.

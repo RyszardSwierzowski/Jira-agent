@@ -1,5 +1,6 @@
 import { textToAdf } from './adf.js';
 import { kindFromStatus } from './errors.js';
+import type { AdfDoc } from './models/adf.model.js';
 import type {
   JiraConfig,
   JiraIssue,
@@ -88,6 +89,14 @@ export function createJiraClient(config: JiraConfig, fetchImpl: typeof fetch = f
       request<{ id: string }>('POST', `/issue/${encodeURIComponent(key)}/comment`, {
         body: textToAdf(text),
       }),
+
+    /** Zastępuje całą treść komentarza dokumentem ADF; poprzednia treść znika, jeśli nie ma jej w `body`. */
+    updateComment: (key: string, commentId: string, body: AdfDoc) =>
+      request<{ id: string }>(
+        'PUT',
+        `/issue/${encodeURIComponent(key)}/comment/${encodeURIComponent(commentId)}`,
+        { body },
+      ),
 
     /** Pobiera przejścia dostępne dla zadania w jego obecnym statusie. */
     async getTransitions(key: string): Promise<JiraTransition[]> {
