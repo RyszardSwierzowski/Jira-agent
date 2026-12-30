@@ -17,7 +17,10 @@ import type { JiraClient, JiraUser } from './jira/models/client.model.js';
  * Rzuca błąd, gdy token nie należy do konta BOT_ACCOUNT_ID; nieudane zadania sygnalizuje kodem wyjścia 1.
  */
 async function main(): Promise<void> {
-  const selectedKey: string | undefined = parseIssueKey(process.argv[2]);
+  const args: string[] = process.argv.slice(2);
+  // Przed walidacją, żeby błędny argument też był w logu; JSON pokazuje puste wartości i znaki specjalne.
+  console.log(`Argumenty wejściowe (${args.length}): ${JSON.stringify(args)}`);
+  const selectedKey: string | undefined = parseIssueKey(args[0]);
   const config: Config = loadConfig();
   const jira: JiraClient = createJiraClient(config);
   const me: JiraUser = await jira.getMyself();

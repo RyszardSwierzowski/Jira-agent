@@ -171,6 +171,19 @@ describe('handleIssue', () => {
     expect(jira.addComment).not.toHaveBeenCalled();
   });
 
+  it('loguje id komentarza, także gdy nie uda się zmiana na status docelowy', async () => {
+    const jira: MockedObject<HandleIssueJira> = setup();
+    const log: Mock<(message: string) => void> = vi.fn<(message: string) => void>();
+    const failing: CommentWriter = async () => {
+      jira.transitionIssueToStatus.mockRejectedValueOnce(new Error('brak przejścia'));
+      return 'Tekst';
+    };
+    await expect(handleIssue('JAT-1', jira, config, failing, log)).rejects.toThrow(
+      'brak przejścia',
+    );
+    expect(log.mock.calls).toEqual([['JAT-1: dodano komentarz, id=100']]);
+  });
+
   it('nie przenosi do statusu docelowego, gdy nie uda się dodać komentarza', async () => {
     const jira: MockedObject<HandleIssueJira> = setup();
     jira.addComment.mockRejectedValueOnce(new Error('błąd zapisu'));

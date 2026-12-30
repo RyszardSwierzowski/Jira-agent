@@ -58,12 +58,14 @@ async function startWork(
  * Obsługuje zadanie bota w statusie wyzwalającym, a inne pomija: przenosi je do „W toku”, dopiero wtedy uruchamia
  * `writeComment`, dodaje komentarz i przenosi zadanie do statusu docelowego.
  * Błędy przekazuje dalej; po błędzie w trakcie pracy zadanie zostaje w „W toku” i bot sam go nie ponowi.
+ * ID dodanego komentarza przekazuje do `log`, domyślnie do konsoli.
  */
 export async function handleIssue(
   key: string,
   jira: HandleIssueJira,
   config: HandleIssueConfig,
   writeComment: CommentWriter,
+  log: (message: string) => void = console.log,
 ): Promise<HandleIssueResult> {
   // Świeży odczyt: dane z webhooka lub wyszukiwania mogą być już nieaktualne.
   const issue: JiraIssue = await jira.getIssue(key);
@@ -75,6 +77,8 @@ export async function handleIssue(
   const text: string = await writeComment(started);
   // Status docelowy na końcu, żeby do weryfikacji nie trafiło zadanie bez komentarza.
   const comment: { id: string } = await jira.addComment(key, text);
+  // Od razu, żeby ID było w logu także wtedy, gdy nie uda się zmiana statusu.
+  log(`${key}: dodano komentarz, id=${comment.id}`);
   await jira.transitionIssueToStatus(key, config.TARGET_STATUS);
   return { outcome: 'handled', commentId: comment.id };
 }
