@@ -15,7 +15,7 @@ export function describeError(error: unknown): string {
 export function describeResult(result: BotIssueResult): string {
   switch (result.outcome) {
     case 'handled':
-      return `${result.key}: obsłużone, komentarz id=${result.commentId}`;
+      return `${result.key}: obsłużone`;
     case 'skipped':
       return `${result.key}: pominięte (${result.reason})`;
     case 'failed':

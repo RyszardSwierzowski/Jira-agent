@@ -98,10 +98,12 @@ describe('handleBotIssues', () => {
     expect(events.slice(3)).toEqual([
       'JAT-1: rozpoczynam obsługę',
       'Claude JAT-1',
-      'JAT-1: obsłużone, komentarz id=100',
+      'JAT-1: dodano komentarz, id=100',
+      'JAT-1: obsłużone',
       'JAT-2: rozpoczynam obsługę',
       'Claude JAT-2',
-      'JAT-2: obsłużone, komentarz id=100',
+      'JAT-2: dodano komentarz, id=100',
+      'JAT-2: obsłużone',
     ]);
   });
 });

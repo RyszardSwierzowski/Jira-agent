@@ -30,3 +30,32 @@
 ### Ograniczenie
 
 Nagłego zabicia aplikacji (np. z Menedżera zadań) nie da się obsłużyć w samej aplikacji, więc Claude może wtedy zostać w tle mimo poprawki.
+
+## Sposób logowania
+
+**Status:** do weryfikacji, potem decyzja.
+
+### Problem
+
+- Cała aplikacja loguje przez `console.log`, bez poziomów. Tylko błąd, który kończy aplikację, idzie przez `console.error` (`src/index.ts`, `src/cli.ts`); `console.warn` nie używamy wcale.
+- Błąd jednego zadania z listy jest wypisywany tak samo jak zwykły postęp (`src/agent/handle-bot-issues.ts`), więc łatwo go przeoczyć.
+- Tak samo sytuacje ostrzegawcze: pominięte zadanie i odrzucony, za długi żart (`src/agent/write-joke.ts`).
+- Wpisy nie mają czasu ani poziomu, a numer zadania jest tylko w części z nich.
+
+### Do sprawdzenia
+
+- [ ] Czy zostać przy `console`, czy użyć czegoś innego: własny mały moduł logowania albo biblioteka (np. `pino`, `winston`; wtedy skill `add-library`).
+- [ ] Jak oznaczać błędy i ostrzeżenia w GitHub Actions, np. adnotacjami `::error::` i `::warning::`, które widać w podsumowaniu uruchomienia.
+- [ ] Czy potrzebny jest format JSON, czy wystarczy czytelny tekst.
+
+### Do zrobienia
+
+- [ ] Rozdzielić poziomy: info (postęp), warn (pominięcia, ponowienia), error (nieudane zadanie, błąd aplikacji).
+- [ ] Błędy i ostrzeżenia kierować na stderr, a zwykłe wpisy na stdout.
+- [ ] Zamienić parametr `log` w `src/agent/` na wspólny logger z poziomami, nadal podmieniany w testach.
+- [ ] Dodać czas i numer zadania do każdego wpisu.
+- [ ] Testy: nieudane zadanie loguje się jako błąd, a pominięte jako ostrzeżenie.
+
+### Ograniczenie
+
+Logi na GitHubie są publiczne, więc na żadnym poziomie nie wolno wypisywać tokenów ani zmiennych środowiskowych.

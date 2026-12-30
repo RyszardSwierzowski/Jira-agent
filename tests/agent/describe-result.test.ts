@@ -25,7 +25,7 @@ describe('describeResult', () => {
   it.each<{ result: BotIssueResult; expected: string }>([
     {
       result: { key: 'JAT-1', outcome: 'handled', commentId: '100' },
-      expected: 'JAT-1: obsłużone, komentarz id=100',
+      expected: 'JAT-1: obsłużone',
     },
     {
       result: { key: 'JAT-1', outcome: 'skipped', reason: 'not-in-trigger-status' },

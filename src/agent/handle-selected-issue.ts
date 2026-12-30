@@ -34,13 +34,14 @@ export async function handleSelectedIssue(
   }
 
   const started: { id: string } = await jira.addComment(key, START_TEXT);
-  log(`${key}: dodano komentarz id=${started.id}, czekam ${DELAY_MS / 1000} s`);
+  log(`${key}: dodano komentarz o rozpoczęciu, id=${started.id}; czekam ${DELAY_MS / 1000} s`);
   await wait(DELAY_MS);
 
   const joke: string = await writeJoke(key);
   await jira.updateComment(key, started.id, struckTextWithReplyToAdf(START_TEXT, joke));
-  log(`${key}: zmieniono komentarz id=${started.id}`);
+  log(`${key}: zmieniono komentarz o rozpoczęciu, id=${started.id}`);
 
   const finished: { id: string } = await jira.addComment(key, END_TEXT);
+  log(`${key}: dodano komentarz o zakończeniu, id=${finished.id}`);
   return { outcome: 'handled', commentId: finished.id };
 }

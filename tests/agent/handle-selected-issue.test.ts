@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, type MockedObject } from 'vitest';
+import { describe, expect, it, vi, type Mock, type MockedObject } from 'vitest';
 import { handleSelectedIssue } from '../../src/agent/handle-selected-issue.js';
 import type {
   HandleSelectedIssueConfig,
@@ -78,6 +78,17 @@ describe('handleSelectedIssue', () => {
       struckTextWithReplyToAdf(START, 'Suchar.'),
     );
     expect(result).toEqual({ outcome: 'handled', commentId: '101' });
+  });
+
+  it('loguje id każdego dodanego i zmienionego komentarza', async () => {
+    const { jira, options } = setup();
+    const log: Mock<(message: string) => void> = vi.fn<(message: string) => void>();
+    await handleSelectedIssue('JAT-1', jira, config, async () => 'Żart', { ...options, log });
+    expect(log.mock.calls.slice(1)).toEqual([
+      ['JAT-1: dodano komentarz o rozpoczęciu, id=100; czekam 10 s'],
+      ['JAT-1: zmieniono komentarz o rozpoczęciu, id=100'],
+      ['JAT-1: dodano komentarz o zakończeniu, id=101'],
+    ]);
   });
 
   it.each([

@@ -30,7 +30,7 @@ export async function handleBotIssues(
     log(`${key}: rozpoczynam obsługę`);
     let result: BotIssueResult;
     try {
-      result = { key, ...(await handleIssue(key, jira, config, writeComment)) };
+      result = { key, ...(await handleIssue(key, jira, config, writeComment, log)) };
     } catch (error) {
       result = { key, outcome: 'failed', error };
     }
