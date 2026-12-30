@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { JiraApiError } from '../../../src/jira/models/errors.model.js';
-import { HttpStatus } from '../../../src/jira/models/http.model.js';
+import { JiraApiError } from '../../../src/models/jira/errors.model.js';
+import { HttpStatus } from '../../../src/models/jira/http.model.js';
 
 describe('JiraApiError', () => {
   it('przechowuje status, rodzaj i Retry-After', () => {

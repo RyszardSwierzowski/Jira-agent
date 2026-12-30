@@ -3,13 +3,13 @@ import { findBotIssues } from './agent/find-bot-issues.js';
 import { formatIssue } from './agent/format-issue.js';
 import { handleBotIssues } from './agent/handle-bot-issues.js';
 import { handleIssue } from './agent/handle-issue.js';
-import type { BotIssueResult } from './agent/models/handle-bot-issues.model.js';
-import type { CommentWriter, HandleIssueResult } from './agent/models/handle-issue.model.js';
+import type { BotIssueResult } from './models/agent/handle-bot-issues.model.js';
+import type { CommentWriter, HandleIssueResult } from './models/agent/handle-issue.model.js';
 import { writeComment } from './agent/write-comment.js';
 import { loadConfig } from './config/env.js';
-import type { Config } from './config/models/env.model.js';
+import type { Config } from './models/config/env.model.js';
 import { createJiraClient } from './jira/client.js';
-import type { JiraClient, JiraIssue } from './jira/models/client.model.js';
+import type { JiraClient, JiraIssue } from './models/jira/client.model.js';
 
 const USAGE: string = `Użycie: npm run cli -- <komenda> [argumenty]
   me                          dane konta bota

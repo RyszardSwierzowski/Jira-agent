@@ -1,6 +1,6 @@
 import { runCommand } from './command.js';
-import type { ClaudeAnswer, ClaudeCliOutput, ClaudeConfig } from './models/claude.model.js';
-import type { CommandResult, CommandRunner } from './models/command.model.js';
+import type { ClaudeAnswer, ClaudeCliOutput, ClaudeConfig } from '../models/claude/claude.model.js';
+import type { CommandResult, CommandRunner } from '../models/claude/command.model.js';
 
 /** Odczytuje JSON z wyjścia CLI; zwraca `undefined`, gdy to nie jest JSON (np. brak polecenia `claude`). */
 function parseOutput(stdout: string): ClaudeCliOutput | undefined {

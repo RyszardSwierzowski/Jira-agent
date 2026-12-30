@@ -1,13 +1,13 @@
-import type { JiraIssue } from '../jira/models/client.model.js';
-import { IssueType } from '../jira/models/issue-type.model.js';
-import { JiraStatus } from '../jira/models/status.model.js';
+import type { JiraIssue } from '../models/jira/client.model.js';
+import { IssueType } from '../models/jira/issue-type.model.js';
+import { JiraStatus } from '../models/jira/status.model.js';
 import type {
   CommentWriter,
   HandleIssueConfig,
   HandleIssueJira,
   HandleIssueResult,
   SkipReason,
-} from './models/handle-issue.model.js';
+} from '../models/agent/handle-issue.model.js';
 
 /** Sprawdza, czy rodzaj zadania (główne lub subtask) jest włączony w `ISSUE_TYPES`. */
 export function isIssueTypeEnabled(

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../../src/config/env.js';
-import { ClaudeEffort, ClaudeModel } from '../../src/claude/models/claude.model.js';
-import { IssueType } from '../../src/jira/models/issue-type.model.js';
-import { JiraStatus } from '../../src/jira/models/status.model.js';
+import { ClaudeEffort, ClaudeModel } from '../../src/models/claude/claude.model.js';
+import { IssueType } from '../../src/models/jira/issue-type.model.js';
+import { JiraStatus } from '../../src/models/jira/status.model.js';
 
 const valid: Record<string, string> = {
   JIRA_BASE_URL: 'https://example.atlassian.net/',

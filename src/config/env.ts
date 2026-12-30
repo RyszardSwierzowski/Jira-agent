@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { ClaudeEffort, ClaudeModel } from '../claude/models/claude.model.js';
-import { IssueType } from '../jira/models/issue-type.model.js';
-import { JiraStatus } from '../jira/models/status.model.js';
-import type { Config } from './models/env.model.js';
+import { ClaudeEffort, ClaudeModel } from '../models/claude/claude.model.js';
+import { IssueType } from '../models/jira/issue-type.model.js';
+import { JiraStatus } from '../models/jira/status.model.js';
+import type { Config } from '../models/config/env.model.js';
 
 const schema: z.ZodType<Config, unknown> = z
   .object({

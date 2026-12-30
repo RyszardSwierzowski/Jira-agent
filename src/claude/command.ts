@@ -1,6 +1,6 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import type { CommandResult } from './models/command.model.js';
+import type { CommandResult } from '../models/claude/command.model.js';
 
 const TIMEOUT_MS: number = 120_000;
 

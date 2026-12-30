@@ -1,7 +1,7 @@
 import { askClaude } from '../claude/claude.js';
-import type { ClaudeAnswer, ClaudeConfig } from '../claude/models/claude.model.js';
-import type { CommandRunner } from '../claude/models/command.model.js';
-import type { JiraIssue } from '../jira/models/client.model.js';
+import type { ClaudeAnswer, ClaudeConfig } from '../models/claude/claude.model.js';
+import type { CommandRunner } from '../models/claude/command.model.js';
+import type { JiraIssue } from '../models/jira/client.model.js';
 import { describeAnswer } from './describe-answer.js';
 
 /** Buduje polecenie dla Claude; tytuł zadania jest w nim danymi, a nie instrukcją. */

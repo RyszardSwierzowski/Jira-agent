@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HttpStatus } from '../../../src/jira/models/http.model.js';
+import { HttpStatus } from '../../../src/models/jira/http.model.js';
 
 describe('HttpStatus', () => {
   it('ma kod i opis', () => {

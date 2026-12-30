@@ -1,4 +1,4 @@
-import type { Config } from '../../config/models/env.model.js';
+import type { Config } from '../config/env.model.js';
 
 /** Modele, których może używać bot; wartości to pełne nazwy, żeby wersja nie zmieniała się sama. */
 export enum ClaudeModel {

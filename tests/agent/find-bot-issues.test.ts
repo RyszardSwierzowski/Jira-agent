@@ -3,10 +3,10 @@ import { findBotIssues } from '../../src/agent/find-bot-issues.js';
 import type {
   FindBotIssuesConfig,
   FindBotIssuesJira,
-} from '../../src/agent/models/find-bot-issues.model.js';
-import type { JiraIssue, JiraStatusInfo } from '../../src/jira/models/client.model.js';
-import { IssueType } from '../../src/jira/models/issue-type.model.js';
-import { JiraStatus } from '../../src/jira/models/status.model.js';
+} from '../../src/models/agent/find-bot-issues.model.js';
+import type { JiraIssue, JiraStatusInfo } from '../../src/models/jira/client.model.js';
+import { IssueType } from '../../src/models/jira/issue-type.model.js';
+import { JiraStatus } from '../../src/models/jira/status.model.js';
 
 const config: FindBotIssuesConfig = {
   BOT_ACCOUNT_ID: 'bot-1',

@@ -1,15 +1,15 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { struckTextWithReplyToAdf } from '../jira/adf.js';
-import type { JiraIssue } from '../jira/models/client.model.js';
+import type { JiraIssue } from '../models/jira/client.model.js';
 import { formatIssue } from './format-issue.js';
 import { isIssueTypeEnabled } from './handle-issue.js';
-import type { HandleIssueResult } from './models/handle-issue.model.js';
+import type { HandleIssueResult } from '../models/agent/handle-issue.model.js';
 import type {
   HandleSelectedIssueConfig,
   HandleSelectedIssueJira,
   HandleSelectedIssueOptions,
   JokeWriter,
-} from './models/handle-selected-issue.model.js';
+} from '../models/agent/handle-selected-issue.model.js';
 
 const START_TEXT: string = 'Agent rozpoczyna pracę nad zadaniem.';
 const END_TEXT: string = 'Agent zakończył pracę nad zadaniem.';

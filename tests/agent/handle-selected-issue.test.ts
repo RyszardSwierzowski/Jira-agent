@@ -4,10 +4,10 @@ import type {
   HandleSelectedIssueConfig,
   HandleSelectedIssueJira,
   HandleSelectedIssueOptions,
-} from '../../src/agent/models/handle-selected-issue.model.js';
+} from '../../src/models/agent/handle-selected-issue.model.js';
 import { struckTextWithReplyToAdf } from '../../src/jira/adf.js';
-import { IssueType } from '../../src/jira/models/issue-type.model.js';
-import { JiraStatus } from '../../src/jira/models/status.model.js';
+import { IssueType } from '../../src/models/jira/issue-type.model.js';
+import { JiraStatus } from '../../src/models/jira/status.model.js';
 
 const START: string = 'Agent rozpoczyna pracę nad zadaniem.';
 const END: string = 'Agent zakończył pracę nad zadaniem.';

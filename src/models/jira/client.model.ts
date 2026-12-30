@@ -1,5 +1,5 @@
-import type { Config } from '../../config/models/env.model.js';
-import type { createJiraClient } from '../client.js';
+import type { Config } from '../config/env.model.js';
+import type { createJiraClient } from '../../jira/client.js';
 
 /** Konto użytkownika Jira. */
 export interface JiraUser {

@@ -1,4 +1,4 @@
-import type { AdfDoc, AdfParagraph } from './models/adf.model.js';
+import type { AdfDoc, AdfParagraph } from '../models/jira/adf.model.js';
 
 /**
  * Zamienia zwykły tekst na Atlassian Document Format, wymagany w komentarzach API v3.

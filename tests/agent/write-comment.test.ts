@@ -4,9 +4,9 @@ import {
   ClaudeEffort,
   ClaudeModel,
   type ClaudeConfig,
-} from '../../src/claude/models/claude.model.js';
-import type { CommandRunner } from '../../src/claude/models/command.model.js';
-import type { JiraIssue } from '../../src/jira/models/client.model.js';
+} from '../../src/models/claude/claude.model.js';
+import type { CommandRunner } from '../../src/models/claude/command.model.js';
+import type { JiraIssue } from '../../src/models/jira/client.model.js';
 
 const config: ClaudeConfig = { CLAUDE_MODEL: ClaudeModel.Opus, CLAUDE_EFFORT: ClaudeEffort.Low };
 const issue: JiraIssue = { id: '1', key: 'JAT-1', fields: { summary: 'Tytuł zadania' } };

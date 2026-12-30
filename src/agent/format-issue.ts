@@ -1,4 +1,4 @@
-import type { JiraIssue } from '../jira/models/client.model.js';
+import type { JiraIssue } from '../models/jira/client.model.js';
 
 /** Składa jednolinijkowy opis zadania: klucz, tytuł, status i nazwa przypisanego konta. */
 export function formatIssue(issue: JiraIssue): string {

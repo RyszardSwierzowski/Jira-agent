@@ -1,4 +1,4 @@
-import type { ClaudeAnswer, ClaudeConfig } from '../claude/models/claude.model.js';
+import type { ClaudeAnswer, ClaudeConfig } from '../models/claude/claude.model.js';
 
 /** Składa wpis do konsoli: klucz zadania, odpowiedź Claude oraz model, effort, czas i szacowany koszt. */
 export function describeAnswer(key: string, answer: ClaudeAnswer, config: ClaudeConfig): string {

@@ -4,7 +4,7 @@ import {
   ClaudeEffort,
   ClaudeModel,
   type ClaudeConfig,
-} from '../../src/claude/models/claude.model.js';
+} from '../../src/models/claude/claude.model.js';
 
 const config: ClaudeConfig = { CLAUDE_MODEL: ClaudeModel.Haiku, CLAUDE_EFFORT: ClaudeEffort.Low };
 

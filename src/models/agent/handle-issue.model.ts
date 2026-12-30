@@ -1,5 +1,5 @@
-import type { Config } from '../../config/models/env.model.js';
-import type { JiraClient, JiraIssue } from '../../jira/models/client.model.js';
+import type { Config } from '../config/env.model.js';
+import type { JiraClient, JiraIssue } from '../jira/client.model.js';
 
 /** Część klienta Jira potrzebna do obsługi zadania. */
 export type HandleIssueJira = Pick<

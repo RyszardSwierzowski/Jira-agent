@@ -4,8 +4,8 @@ import {
   ClaudeEffort,
   ClaudeModel,
   type ClaudeConfig,
-} from '../../src/claude/models/claude.model.js';
-import type { CommandRunner } from '../../src/claude/models/command.model.js';
+} from '../../src/models/claude/claude.model.js';
+import type { CommandRunner } from '../../src/models/claude/command.model.js';
 
 const config: ClaudeConfig = { CLAUDE_MODEL: ClaudeModel.Haiku, CLAUDE_EFFORT: ClaudeEffort.Low };
 const TOO_LONG: string = Array(21).fill('słowo').join(' ');

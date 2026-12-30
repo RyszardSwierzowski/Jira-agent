@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { describeError, describeResult } from '../../src/agent/describe-result.js';
-import type { BotIssueResult } from '../../src/agent/models/handle-bot-issues.model.js';
-import { JiraApiError } from '../../src/jira/models/errors.model.js';
-import { HttpStatus } from '../../src/jira/models/http.model.js';
+import type { BotIssueResult } from '../../src/models/agent/handle-bot-issues.model.js';
+import { JiraApiError } from '../../src/models/jira/errors.model.js';
+import { HttpStatus } from '../../src/models/jira/http.model.js';
 
 describe('describeError', () => {
   it('dla błędu Jiry podaje rodzaj i czas oczekiwania', () => {

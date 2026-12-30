@@ -1,6 +1,6 @@
 import { textToAdf } from './adf.js';
 import { kindFromStatus } from './errors.js';
-import type { AdfDoc } from './models/adf.model.js';
+import type { AdfDoc } from '../models/jira/adf.model.js';
 import type {
   JiraConfig,
   JiraIssue,
@@ -9,9 +9,9 @@ import type {
   JiraUser,
   SearchOptions,
   SearchPage,
-} from './models/client.model.js';
-import { JiraApiError } from './models/errors.model.js';
-import { HttpStatus } from './models/http.model.js';
+} from '../models/jira/client.model.js';
+import { JiraApiError } from '../models/jira/errors.model.js';
+import { HttpStatus } from '../models/jira/http.model.js';
 
 const PAGE_SIZE: number = 50;
 

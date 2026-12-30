@@ -1,6 +1,6 @@
-import type { ClaudeEffort, ClaudeModel } from '../../claude/models/claude.model.js';
-import type { IssueType } from '../../jira/models/issue-type.model.js';
-import type { JiraStatus } from '../../jira/models/status.model.js';
+import type { ClaudeEffort, ClaudeModel } from '../claude/claude.model.js';
+import type { IssueType } from '../jira/issue-type.model.js';
+import type { JiraStatus } from '../jira/status.model.js';
 
 /** Zwalidowana konfiguracja aplikacji ze zmiennych środowiskowych. */
 export interface Config {

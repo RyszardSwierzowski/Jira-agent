@@ -4,8 +4,8 @@ import {
   ClaudeEffort,
   ClaudeModel,
   type ClaudeConfig,
-} from '../../src/claude/models/claude.model.js';
-import type { CommandResult, CommandRunner } from '../../src/claude/models/command.model.js';
+} from '../../src/models/claude/claude.model.js';
+import type { CommandResult, CommandRunner } from '../../src/models/claude/command.model.js';
 
 const config: ClaudeConfig = { CLAUDE_MODEL: ClaudeModel.Opus, CLAUDE_EFFORT: ClaudeEffort.High };
 

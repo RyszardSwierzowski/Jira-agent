@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatIssue } from '../../src/agent/format-issue.js';
-import type { JiraIssue } from '../../src/jira/models/client.model.js';
+import type { JiraIssue } from '../../src/models/jira/client.model.js';
 
 describe('formatIssue', () => {
   it.each([

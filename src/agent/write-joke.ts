@@ -1,6 +1,6 @@
 import { askClaude } from '../claude/claude.js';
-import type { ClaudeAnswer, ClaudeConfig } from '../claude/models/claude.model.js';
-import type { CommandRunner } from '../claude/models/command.model.js';
+import type { ClaudeAnswer, ClaudeConfig } from '../models/claude/claude.model.js';
+import type { CommandRunner } from '../models/claude/command.model.js';
 import { describeAnswer } from './describe-answer.js';
 
 const MAX_WORDS: number = 20;

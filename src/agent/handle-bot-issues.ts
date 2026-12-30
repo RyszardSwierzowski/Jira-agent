@@ -1,4 +1,4 @@
-import type { JiraIssue } from '../jira/models/client.model.js';
+import type { JiraIssue } from '../models/jira/client.model.js';
 import { describeResult } from './describe-result.js';
 import { findBotIssues } from './find-bot-issues.js';
 import { formatIssue } from './format-issue.js';
@@ -7,8 +7,8 @@ import type {
   BotIssueResult,
   HandleBotIssuesConfig,
   HandleBotIssuesJira,
-} from './models/handle-bot-issues.model.js';
-import type { CommentWriter } from './models/handle-issue.model.js';
+} from '../models/agent/handle-bot-issues.model.js';
+import type { CommentWriter } from '../models/agent/handle-issue.model.js';
 
 /**
  * Wypisuje zadania bota i obsługuje je po kolei; błąd jednego zadania nie przerywa pozostałych.

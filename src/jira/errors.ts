@@ -1,5 +1,5 @@
-import type { JiraErrorKind } from './models/errors.model.js';
-import { HttpStatus } from './models/http.model.js';
+import type { JiraErrorKind } from '../models/jira/errors.model.js';
+import { HttpStatus } from '../models/jira/http.model.js';
 
 /** Zamienia status HTTP odpowiedzi Jiry na rodzaj błędu; nieobsługiwane statusy dają `other`. */
 export function kindFromStatus(status: HttpStatus): JiraErrorKind {

@@ -1,10 +1,10 @@
 import { describe, expect, it, vi, type Mock } from 'vitest';
-import type { Config } from '../../src/config/models/env.model.js';
+import type { Config } from '../../src/models/config/env.model.js';
 import { createJiraClient } from '../../src/jira/client.js';
-import type { AdfDoc } from '../../src/jira/models/adf.model.js';
-import type { JiraIssue } from '../../src/jira/models/client.model.js';
-import { JiraApiError } from '../../src/jira/models/errors.model.js';
-import { HttpStatus } from '../../src/jira/models/http.model.js';
+import type { AdfDoc } from '../../src/models/jira/adf.model.js';
+import type { JiraIssue } from '../../src/models/jira/client.model.js';
+import { JiraApiError } from '../../src/models/jira/errors.model.js';
+import { HttpStatus } from '../../src/models/jira/http.model.js';
 
 const config: Pick<Config, 'JIRA_BASE_URL' | 'JIRA_EMAIL' | 'JIRA_API_TOKEN'> = {
   JIRA_BASE_URL: 'https://example.atlassian.net',

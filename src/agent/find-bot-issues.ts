@@ -1,6 +1,9 @@
-import type { JiraIssue, JiraStatusInfo } from '../jira/models/client.model.js';
-import { IssueType } from '../jira/models/issue-type.model.js';
-import type { FindBotIssuesConfig, FindBotIssuesJira } from './models/find-bot-issues.model.js';
+import type { JiraIssue, JiraStatusInfo } from '../models/jira/client.model.js';
+import { IssueType } from '../models/jira/issue-type.model.js';
+import type {
+  FindBotIssuesConfig,
+  FindBotIssuesJira,
+} from '../models/agent/find-bot-issues.model.js';
 
 /** Zwraca warunek JQL dla wybranych rodzajów zadań; pusty, gdy wybrano oba. */
 function issueTypeClause(types: ReadonlySet<IssueType>): string {

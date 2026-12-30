@@ -1,5 +1,5 @@
-import { JiraApiError } from '../jira/models/errors.model.js';
-import type { BotIssueResult } from './models/handle-bot-issues.model.js';
+import { JiraApiError } from '../models/jira/errors.model.js';
+import type { BotIssueResult } from '../models/agent/handle-bot-issues.model.js';
 
 /** Opisuje błąd do wypisania w konsoli; dla błędów Jiry podaje rodzaj i czas oczekiwania. */
 export function describeError(error: unknown): string {

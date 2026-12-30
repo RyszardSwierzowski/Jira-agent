@@ -3,10 +3,10 @@ import { handleBotIssues } from '../../src/agent/handle-bot-issues.js';
 import type {
   HandleBotIssuesConfig,
   HandleBotIssuesJira,
-} from '../../src/agent/models/handle-bot-issues.model.js';
-import type { JiraIssue } from '../../src/jira/models/client.model.js';
-import { IssueType } from '../../src/jira/models/issue-type.model.js';
-import { JiraStatus } from '../../src/jira/models/status.model.js';
+} from '../../src/models/agent/handle-bot-issues.model.js';
+import type { JiraIssue } from '../../src/models/jira/client.model.js';
+import { IssueType } from '../../src/models/jira/issue-type.model.js';
+import { JiraStatus } from '../../src/models/jira/status.model.js';
 
 const config: HandleBotIssuesConfig = {
   BOT_ACCOUNT_ID: 'bot-1',

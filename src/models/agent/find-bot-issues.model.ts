@@ -1,5 +1,5 @@
-import type { Config } from '../../config/models/env.model.js';
-import type { JiraClient } from '../../jira/models/client.model.js';
+import type { Config } from '../config/env.model.js';
+import type { JiraClient } from '../jira/client.model.js';
 
 /** Część klienta Jira potrzebna do wyszukania zadań bota. */
 export type FindBotIssuesJira = Pick<JiraClient, 'getStatuses' | 'searchIssues'>;
