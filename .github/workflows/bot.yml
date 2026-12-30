@@ -1,4 +1,4 @@
-# $schema: https://json.schemastore.org/github-workflow.json
+# $schema: https://www.schemastore.org/github-workflow.json
 name: Jira bot
 run-name: Jira bot – ${{ inputs.issue_key || 'cała lista' }}
 
