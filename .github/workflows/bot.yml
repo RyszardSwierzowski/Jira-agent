@@ -1,0 +1,56 @@
+name: Jira bot
+
+# Uruchamiany ręcznie (Actions → Jira bot → Run workflow) albo przez Jira Automation tym samym zdarzeniem.
+# Obsługuje raz całą listę zadań bota, więc nie przyjmuje żadnych danych z zewnątrz.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Jedno uruchomienie naraz: dwie kopie bota mogłyby wziąć to samo zadanie.
+# Nie przerywamy trwającego, bo zostawiłoby zadanie w „W toku”.
+concurrency:
+  group: jira-bot
+  cancel-in-progress: false
+
+jobs:
+  bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Instalacja zależności
+        run: npm ci
+
+      - name: Instalacja Claude CLI
+        run: npm install -g --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code@2.1.357
+
+      # Zły token wykrywamy tutaj, zanim bot przeniesie zadanie do „W toku”.
+      - name: Sprawdzenie logowania Claude
+        working-directory: ${{ runner.temp }}
+        run: claude -p "Odpowiedz jednym słowem OK" --model claude-haiku-5-5 --effort low --safe-mode --tools "" --no-session-persistence
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+
+      - name: Obsługa zadań
+        run: npm start
+        env:
+          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          BOT_ACCOUNT_ID: ${{ secrets.BOT_ACCOUNT_ID }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          TRIGGER_STATUS: 'Do zrobienia'
+          TARGET_STATUS: 'W trakcie weryfikacji'
+          ISSUE_TYPES: 'SUBTASK'
+          CLAUDE_MODEL: 'claude-haiku-5-5'
+          CLAUDE_EFFORT: 'low'
