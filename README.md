@@ -50,3 +50,9 @@ Workflow musi być na gałęzi `main`. Actions → Jira bot → Run workflow. Po
 Z numerem zadania bot nie sprawdza statusu, więc każde uruchomienie dodaje nowe komentarze, także gdy jedno zadanie wyzwoli obie reguły. Treść `{"ref":"main"}` (bez numeru) uruchamia obsługę całej listy. Wynik żądania widać w Audit log reguły.
 
 Token widzi każdy, kto może edytować regułę. Dlatego ma tylko uprawnienie Actions: może uruchamiać workflow, ale nie zmieni kodu. Plan Free w Jirze pozwala na 100 uruchomień reguł miesięcznie.
+
+## Testy
+
+Lokalnie: `npm test`. W każdym PR uruchamia je workflow [tests.yml](.github/workflows/tests.yml): po utworzeniu PR i po każdym nowym commicie. Nie potrzebuje sekretów. Wynik widać na dole strony PR.
+
+Żeby nieudane testy blokowały scalenie: Settings → Rules → Rulesets → nowa reguła dla `main` → Require status checks to pass → `tests`.

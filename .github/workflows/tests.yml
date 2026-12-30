@@ -1,0 +1,35 @@
+# $schema: https://www.schemastore.org/github-workflow.json
+name: Testy
+
+# Startuje po utworzeniu PR, po każdym nowym commicie w nim i po jego ponownym otwarciu.
+# To zdarzenie nie daje dostępu do sekretów PR-om z forków, a testy ich nie potrzebują (Jira i Claude są podstawione).
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+# Nowy commit w tym samym PR przerywa testy poprzedniego, bo ich wynik jest już nieaktualny.
+concurrency:
+  group: tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Instalacja zależności
+        run: npm ci
+
+      - name: Testy
+        run: npm test
