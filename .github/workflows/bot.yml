@@ -1,18 +1,28 @@
+# $schema: https://www.schemastore.org/github-workflow.json
 name: Jira bot
+run-name: Jira bot – ${{ inputs.issue_key || 'cała lista' }}
 
 # Uruchamiany ręcznie (Actions → Jira bot → Run workflow) albo przez Jira Automation tym samym zdarzeniem.
-# Obsługuje raz całą listę zadań bota, więc nie przyjmuje żadnych danych z zewnątrz.
+# Z numerem zadania obsługuje tylko to zadanie, a bez niego raz całą listę zadań bota.
 on:
   workflow_dispatch:
+    inputs:
+      issue_key:
+        description: 'Numer zadania, np. KAN-4 (puste = cała lista)'
+        type: string
+        required: false
 
 permissions:
   contents: read
 
-# Jedno uruchomienie naraz: dwie kopie bota mogłyby wziąć to samo zadanie.
-# Nie przerywamy trwającego, bo zostawiłoby zadanie w „W toku”.
+# Kolejka: działa jedno uruchomienie naraz, a następne startuje dopiero, gdy poprzednie się skończy (także błędem).
+# - group: wspólna nazwa, więc wszystkie uruchomienia bota stoją w jednej kolejce,
+# - cancel-in-progress: false: nowe zlecenie nie przerywa trwającego,
+# - queue: max: czeka do 100 zleceń w kolejności zgłoszenia; domyślnie czekałoby tylko ostatnie, a starsze by przepadły.
 concurrency:
   group: jira-bot
   cancel-in-progress: false
+  queue: max
 
 jobs:
   bot:
@@ -42,8 +52,10 @@ jobs:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 
       - name: Obsługa zadań
-        run: npm start
+        run: npm start -- "$ISSUE_KEY"
         env:
+          # Przez zmienną, a nie wprost w `run`, żeby treść parametru nie wykonała się jako polecenie.
+          ISSUE_KEY: ${{ inputs.issue_key }}
           JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
           JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
           JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}

@@ -14,3 +14,12 @@ export function textToAdf(text: string): AdfDoc {
     );
   return { type: 'doc', version: 1, content };
 }
+
+/** Buduje komentarz z przekreślonym poprzednim tekstem i nową treścią pod nim, od nowej linii. */
+export function struckTextWithReplyToAdf(struck: string, reply: string): AdfDoc {
+  const old: AdfParagraph[] = textToAdf(struck).content.map((paragraph) => ({
+    ...paragraph,
+    content: paragraph.content?.map((node) => ({ ...node, marks: [{ type: 'strike' }] })),
+  }));
+  return { type: 'doc', version: 1, content: [...old, ...textToAdf(reply).content] };
+}

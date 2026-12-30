@@ -9,11 +9,20 @@ import type {
   SkipReason,
 } from './models/handle-issue.model.js';
 
+/** Sprawdza, czy rodzaj zadania (główne lub subtask) jest włączony w `ISSUE_TYPES`. */
+export function isIssueTypeEnabled(
+  issue: JiraIssue,
+  config: Pick<HandleIssueConfig, 'ISSUE_TYPES'>,
+): boolean {
+  return config.ISSUE_TYPES.has(
+    issue.fields.issuetype?.subtask ? IssueType.Subtask : IssueType.Task,
+  );
+}
+
 /** Zwraca powód pominięcia zadania albo `undefined`, gdy bot ma je obsłużyć. */
 export function getSkipReason(issue: JiraIssue, config: HandleIssueConfig): SkipReason | undefined {
   if (issue.fields.assignee?.accountId !== config.BOT_ACCOUNT_ID) return 'not-assigned-to-bot';
-  const type: IssueType = issue.fields.issuetype?.subtask ? IssueType.Subtask : IssueType.Task;
-  if (!config.ISSUE_TYPES.has(type)) return 'issue-type-disabled';
+  if (!isIssueTypeEnabled(issue, config)) return 'issue-type-disabled';
   if (issue.fields.status?.name.toLowerCase() !== config.TRIGGER_STATUS.toLowerCase()) {
     return 'not-in-trigger-status';
   }
