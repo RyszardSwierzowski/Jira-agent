@@ -1,11 +1,17 @@
-import { describeError, describeResult } from './agent/describe-result.js';
-import { findBotIssues } from './agent/find-bot-issues.js';
-import { formatIssue } from './agent/format-issue.js';
-import { handleBotIssues } from './agent/handle-bot-issues.js';
-import { handleIssue } from './agent/handle-issue.js';
-import type { BotIssueResult } from './models/agent/handle-bot-issues.model.js';
-import type { CommentWriter, HandleIssueResult } from './models/agent/handle-issue.model.js';
-import { writeComment } from './agent/write-comment.js';
+import {
+  describeError,
+  describeResult,
+  findBotIssues,
+  formatIssue,
+  handleBotIssues,
+  handleIssue,
+  writeComment,
+} from './agent/agent-service.js';
+import type {
+  BotIssueResult,
+  CommentWriter,
+  HandleIssueResult,
+} from './models/agent/agent-service.model.js';
 import { loadConfig } from './config/env.js';
 import type { Config } from './models/config/env.model.js';
 import { createJiraClient } from './jira/client.js';

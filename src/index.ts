@@ -1,11 +1,14 @@
-import { describeError, describeResult } from './agent/describe-result.js';
-import { handleBotIssues } from './agent/handle-bot-issues.js';
-import { handleSelectedIssue } from './agent/handle-selected-issue.js';
-import type { BotIssueResult } from './models/agent/handle-bot-issues.model.js';
-import type { HandleIssueResult } from './models/agent/handle-issue.model.js';
-import { parseIssueKey } from './agent/parse-issue-key.js';
-import { writeComment } from './agent/write-comment.js';
-import { writeJoke } from './agent/write-joke.js';
+import {
+  describeError,
+  describeResult,
+  handleBotIssues,
+  handleSelectedIssue,
+  parseIssueKey,
+  validateAccountId,
+  writeComment,
+  writeJoke,
+} from './agent/agent-service.js';
+import type { BotIssueResult, HandleIssueResult } from './models/agent/agent-service.model.js';
 import { loadConfig } from './config/env.js';
 import type { Config } from './models/config/env.model.js';
 import { createJiraClient } from './jira/client.js';
@@ -26,11 +29,7 @@ async function main(): Promise<void> {
   const me: JiraUser = await jira.getMyself();
   console.log(`Zalogowano jako ${me.displayName} (${me.accountId}), aktywne: ${me.active}`);
 
-  if (me.accountId !== config.BOT_ACCOUNT_ID) {
-    throw new Error(
-      `BOT_ACCOUNT_ID z .env (${config.BOT_ACCOUNT_ID}) nie zgadza się z kontem tokenu (${me.accountId})`,
-    );
-  }
+  validateAccountId(me.accountId, config.BOT_ACCOUNT_ID);
   console.log('BOT_ACCOUNT_ID zgodne z kontem tokenu.');
 
   if (selectedKey) {

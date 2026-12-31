@@ -38,8 +38,8 @@ Nagłego zabicia aplikacji (np. z Menedżera zadań) nie da się obsłużyć w s
 ### Problem
 
 - Cała aplikacja loguje przez `console.log`, bez poziomów. Tylko błąd, który kończy aplikację, idzie przez `console.error` (`src/index.ts`, `src/cli.ts`); `console.warn` nie używamy wcale.
-- Błąd jednego zadania z listy jest wypisywany tak samo jak zwykły postęp (`src/agent/handle-bot-issues.ts`), więc łatwo go przeoczyć.
-- Tak samo sytuacje ostrzegawcze: pominięte zadanie i odrzucony, za długi żart (`src/agent/write-joke.ts`).
+- Błąd jednego zadania z listy jest wypisywany tak samo jak zwykły postęp (`handleBotIssues` w `src/agent/agent-service.ts`), więc łatwo go przeoczyć.
+- Tak samo sytuacje ostrzegawcze: pominięte zadanie i odrzucony, za długi żart (`writeJoke` w `src/agent/agent-service.ts`).
 - Wpisy nie mają czasu ani poziomu, a numer zadania jest tylko w części z nich.
 
 ### Do sprawdzenia
@@ -91,19 +91,19 @@ Wartości `JiraStatus` (`src/models/jira/status.model.ts`) oraz `TRIGGER_STATUS`
 
 Część nazw nie mówi, do czego służy zmienna, i trzeba to odczytać z dalszego kodu. Przykłady (lista niepełna):
 
-| Plik                                 | Teraz                  | Co przechowuje                                                    | Propozycja                                          |
-| ------------------------------------ | ---------------------- | ----------------------------------------------------------------- | --------------------------------------------------- |
-| `src/agent/handle-issue.ts`          | `started`              | zadanie po zmianie statusu na „W toku”                            | `issueInProgress`                                   |
-| `src/agent/handle-selected-issue.ts` | `started`, `finished`  | komentarze o rozpoczęciu i zakończeniu                            | `startComment`, `endComment`                        |
-| `src/agent/handle-issue.ts`          | `text`, `reason`       | treść komentarza, powód pominięcia                                | `commentText`, `skipReason`                         |
-| `src/agent/find-bot-issues.ts`       | `wanted`, `ids`        | nazwa statusu wyzwalającego, id pasujących statusów               | `triggerStatusName`, `triggerStatusIds`             |
-| `src/jira/client.ts`                 | `wanted`               | nazwa statusu docelowego                                          | `targetStatusName`                                  |
-| `src/agent/write-joke.ts`            | `words`                | liczba wyrazów, a nie wyrazy                                      | `wordCount`                                         |
-| `src/agent/describe-answer.ts`       | `time`, `cost`         | czas w sekundach i koszt w dolarach, jako tekst                   | `durationSeconds`, `costUsd`                        |
-| `src/index.ts`                       | `me`                   | konto, do którego należy token                                    | `botAccount`                                        |
-| `src/cli.ts`                         | `need`                 | funkcja zwracająca wymagany argument                              | `requireArgument`                                   |
-| `src/config/env.ts`                  | `schema`, `c`          | schemat konfiguracji, sprawdzana konfiguracja                     | `configSchema`, `config`                            |
-| wiele plików                         | `key`, `run`, `s`, `t` | klucz zadania, funkcja uruchamiająca polecenie, status, przejście | `issueKey`, `commandRunner`, `status`, `transition` |
+| Plik                                                 | Teraz                  | Co przechowuje                                                    | Propozycja                                          |
+| ---------------------------------------------------- | ---------------------- | ----------------------------------------------------------------- | --------------------------------------------------- |
+| `handleIssue` w `src/agent/agent-service.ts`         | `started`              | zadanie po zmianie statusu na „W toku”                            | `issueInProgress`                                   |
+| `handleSelectedIssue` w `src/agent/agent-service.ts` | `started`, `finished`  | komentarze o rozpoczęciu i zakończeniu                            | `startComment`, `endComment`                        |
+| `handleIssue` w `src/agent/agent-service.ts`         | `text`, `reason`       | treść komentarza, powód pominięcia                                | `commentText`, `skipReason`                         |
+| `findBotIssues` w `src/agent/agent-service.ts`       | `wanted`, `ids`        | nazwa statusu wyzwalającego, id pasujących statusów               | `triggerStatusName`, `triggerStatusIds`             |
+| `src/jira/client.ts`                                 | `wanted`               | nazwa statusu docelowego                                          | `targetStatusName`                                  |
+| `writeJoke` w `src/agent/agent-service.ts`           | `words`                | liczba wyrazów, a nie wyrazy                                      | `wordCount`                                         |
+| `describeAnswer` w `src/agent/agent-service.ts`      | `time`, `cost`         | czas w sekundach i koszt w dolarach, jako tekst                   | `durationSeconds`, `costUsd`                        |
+| `src/index.ts`                                       | `me`                   | konto, do którego należy token                                    | `botAccount`                                        |
+| `src/cli.ts`                                         | `need`                 | funkcja zwracająca wymagany argument                              | `requireArgument`                                   |
+| `src/config/env.ts`                                  | `schema`, `c`          | schemat konfiguracji, sprawdzana konfiguracja                     | `configSchema`, `config`                            |
+| wiele plików                                         | `key`, `run`, `s`, `t` | klucz zadania, funkcja uruchamiająca polecenie, status, przejście | `issueKey`, `commandRunner`, `status`, `transition` |
 
 ### Do zrobienia
 
