@@ -31,12 +31,11 @@ function setup(
     options: { wait: async (ms) => events.push(`czekaj ${ms}`), log: vi.fn() },
     jira: {
       getIssue: vi.fn<HandleSelectedIssueJira['getIssue']>(async (key) => ({
-        id: '1',
         key,
         fields: {
           summary: 'Zadanie',
           status: { name: status },
-          issuetype: { name: 'Zadanie', subtask: false },
+          issuetype: { subtask: false },
           assignee: assignee ? { accountId: assignee, displayName: 'Ktoś' } : null,
         },
       })),

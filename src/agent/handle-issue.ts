@@ -20,7 +20,7 @@ export function isIssueTypeEnabled(
 }
 
 /** Zwraca powód pominięcia zadania albo `undefined`, gdy bot ma je obsłużyć. */
-export function getSkipReason(issue: JiraIssue, config: HandleIssueConfig): SkipReason | undefined {
+function getSkipReason(issue: JiraIssue, config: HandleIssueConfig): SkipReason | undefined {
   if (issue.fields.assignee?.accountId !== config.BOT_ACCOUNT_ID) return 'not-assigned-to-bot';
   if (!isIssueTypeEnabled(issue, config)) return 'issue-type-disabled';
   if (issue.fields.status?.name.toLowerCase() !== config.TRIGGER_STATUS.toLowerCase()) {

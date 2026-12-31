@@ -9,7 +9,7 @@ import type { CommandRunner } from '../../src/models/claude/command.model.js';
 import type { JiraIssue } from '../../src/models/jira/client.model.js';
 
 const config: ClaudeConfig = { CLAUDE_MODEL: ClaudeModel.Opus, CLAUDE_EFFORT: ClaudeEffort.Low };
-const issue: JiraIssue = { id: '1', key: 'JAT-1', fields: { summary: 'Tytuł zadania' } };
+const issue: JiraIssue = { key: 'JAT-1', fields: { summary: 'Tytuł zadania' } };
 
 /** Tworzy atrapę Claude CLI z podanymi statystykami oraz atrapę logu. */
 function setup(stats: object = {}): {

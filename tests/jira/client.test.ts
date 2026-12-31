@@ -14,7 +14,7 @@ const config: Pick<Config, 'JIRA_BASE_URL' | 'JIRA_EMAIL' | 'JIRA_API_TOKEN'> = 
 
 /** Buduje odpowiedź HTTP z treścią JSON (domyślnie status 200). */
 function json(body: unknown, init: ResponseInit = {}): Response {
-  return new Response(JSON.stringify(body), { status: HttpStatus.Ok.code, ...init });
+  return new Response(JSON.stringify(body), { status: 200, ...init });
 }
 
 /** Tworzy klienta z atrapą `fetch`, która zwraca kolejno podane odpowiedzi. */
@@ -63,8 +63,16 @@ describe('jira client', () => {
     expect(error).toMatchObject({ kind: 'rate-limited', retryAfterSeconds: 30 });
   });
 
+  it.each([new Response('', { status: 200 }), new Response(null, { status: 204 })])(
+    'zgłasza pustą odpowiedź (HTTP $status), gdy oczekuje danych',
+    async (response) => {
+      const { jira } = setup(response);
+      await expect(jira.getIssue('JAT-1')).rejects.toThrow(/pusta odpowiedź/);
+    },
+  );
+
   it('wysyła komentarz w formacie ADF', async () => {
-    const { fetchMock, jira } = setup(json({ id: '10001' }, { status: HttpStatus.Created.code }));
+    const { fetchMock, jira } = setup(json({ id: '10001' }, { status: 201 }));
     await jira.addComment('JAT-1', 'linia 1\nlinia 2');
     const { url, init } = call(fetchMock);
     expect(url).toContain('/issue/JAT-1/comment');
@@ -102,7 +110,7 @@ describe('jira client', () => {
   it('transitionIssueToStatus znajduje przejście po nazwie statusu docelowego i obsługuje 204', async () => {
     const { fetchMock, jira } = setup(
       json({ transitions: [{ id: '21', name: 'Start', to: { name: 'In Progress' } }] }),
-      new Response(null, { status: HttpStatus.NoContent.code }),
+      new Response(null, { status: 204 }),
     );
     await jira.transitionIssueToStatus('JAT-1', 'in progress');
     expect(JSON.parse(call(fetchMock, 1).init.body as string)).toEqual({

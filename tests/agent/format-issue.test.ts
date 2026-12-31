@@ -12,7 +12,7 @@ describe('formatIssue', () => {
       status: { name: 'Do zrobienia' },
       assignee,
     };
-    expect(formatIssue({ id: '1', key: 'JAT-1', fields })).toBe(
+    expect(formatIssue({ key: 'JAT-1', fields })).toBe(
       `JAT-1  Zadanie  [Do zrobienia]  -> ${expected}`,
     );
   });

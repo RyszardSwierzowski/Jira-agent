@@ -12,7 +12,7 @@ export interface AdfParagraph {
 }
 
 /** Fragment tekstu ADF; `marks` to formatowanie, na razie tylko przekreślenie. */
-export interface AdfText {
+interface AdfText {
   type: 'text';
   text: string;
   marks?: { type: 'strike' }[];

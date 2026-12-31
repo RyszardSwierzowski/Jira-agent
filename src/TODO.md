@@ -97,7 +97,7 @@ Część nazw nie mówi, do czego służy zmienna, i trzeba to odczytać z dalsz
 | `src/agent/handle-selected-issue.ts` | `started`, `finished`  | komentarze o rozpoczęciu i zakończeniu                            | `startComment`, `endComment`                        |
 | `src/agent/handle-issue.ts`          | `text`, `reason`       | treść komentarza, powód pominięcia                                | `commentText`, `skipReason`                         |
 | `src/agent/find-bot-issues.ts`       | `wanted`, `ids`        | nazwa statusu wyzwalającego, id pasujących statusów               | `triggerStatusName`, `triggerStatusIds`             |
-| `src/jira/client.ts`                 | `wanted`, `text`       | nazwa statusu docelowego, treść odpowiedzi                        | `targetStatusName`, `responseText`                  |
+| `src/jira/client.ts`                 | `wanted`               | nazwa statusu docelowego                                          | `targetStatusName`                                  |
 | `src/agent/write-joke.ts`            | `words`                | liczba wyrazów, a nie wyrazy                                      | `wordCount`                                         |
 | `src/agent/describe-answer.ts`       | `time`, `cost`         | czas w sekundach i koszt w dolarach, jako tekst                   | `durationSeconds`, `costUsd`                        |
 | `src/index.ts`                       | `me`                   | konto, do którego należy token                                    | `botAccount`                                        |

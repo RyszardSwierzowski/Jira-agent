@@ -7,7 +7,6 @@ import type {
   JiraStatusInfo,
   JiraTransition,
   JiraUser,
-  SearchOptions,
   SearchPage,
 } from '../models/jira/client.model.js';
 import { JiraApiError } from '../models/jira/errors.model.js';
@@ -15,14 +14,16 @@ import { HttpStatus } from '../models/jira/http.model.js';
 import { getNumberOrUndefined } from '../utils/utils.js';
 
 const PAGE_SIZE: number = 50;
+const SEARCH_LIMIT: number = 100;
+const SEARCH_FIELDS: string[] = ['summary', 'status', 'assignee'];
 
 /** Tworzy klienta Jira Cloud REST API v3; `fetchImpl` pozwala podmienić `fetch` w testach. */
 export function createJiraClient(config: JiraConfig, fetchImpl: typeof fetch = fetch) {
   const authorization: string =
     'Basic ' + Buffer.from(`${config.JIRA_EMAIL}:${config.JIRA_API_TOKEN}`).toString('base64');
 
-  /** Wysyła uwierzytelnione żądanie i zwraca JSON; przy statusie spoza 2xx rzuca `JiraApiError`. */
-  async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  /** Wysyła uwierzytelnione żądanie; przy statusie spoza 2xx rzuca `JiraApiError`. */
+  async function send(method: string, path: string, body?: unknown): Promise<Response> {
     const response: Response = await fetchImpl(`${config.JIRA_BASE_URL}/rest/api/3${path}`, {
       method,
       headers: {
@@ -33,9 +34,8 @@ export function createJiraClient(config: JiraConfig, fetchImpl: typeof fetch = f
       body: body === undefined ? undefined : JSON.stringify(body),
     });
 
-    const status: HttpStatus = HttpStatus.fromCode(response.status);
-
     if (!response.ok) {
+      const status: HttpStatus = HttpStatus.fromCode(response.status);
       const retryAfter: number | undefined = getNumberOrUndefined(
         response.headers.get('retry-after'),
       );
@@ -47,37 +47,43 @@ export function createJiraClient(config: JiraConfig, fetchImpl: typeof fetch = f
       );
     }
 
-    // 204 No Content (np. po transition) nie ma ciała.
-    if (status === HttpStatus.NoContent) return undefined as T;
-    const text: string = await response.text();
-    return (text ? JSON.parse(text) : undefined) as T;
+    return response;
+  }
+
+  /** Wysyła żądanie, które zwraca dane, i odczytuje z odpowiedzi JSON; rzuca błąd, gdy jest pusta. */
+  async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+    const response: Response = await send(method, path, body);
+    const responseText: string = await response.text();
+    if (!responseText) {
+      throw new Error(`Jira ${method} ${path} -> HTTP ${response.status}: pusta odpowiedź`);
+    }
+    return JSON.parse(responseText) as T;
   }
 
   return {
     /** Pobiera konto, do którego należy token. */
     getMyself: () => request<JiraUser>('GET', '/myself'),
 
-    /** Pobiera zadanie po kluczu (tytuł, opis, status, typ, osoba przypisana). */
+    /** Pobiera zadanie po kluczu (tytuł, status, rodzaj, osoba przypisana). */
     getIssue: (key: string) =>
       request<JiraIssue>(
         'GET',
-        `/issue/${encodeURIComponent(key)}?fields=summary,description,status,issuetype,assignee`,
+        `/issue/${encodeURIComponent(key)}?fields=summary,status,issuetype,assignee`,
       ),
 
     /** Pobiera statusy ze wszystkich projektów widocznych dla bota. */
     getStatuses: () => request<JiraStatusInfo[]>('GET', '/status'),
 
-    /** Wyszukuje zadania przez `/search/jql` (stary `/search` wycofano), pobierając kolejne strony. */
-    async searchIssues(jql: string, options: SearchOptions = {}): Promise<JiraIssue[]> {
-      const { fields = ['summary', 'status', 'assignee'], limit = 100 } = options;
+    /** Wyszukuje zadania przez `/search/jql` (stary `/search` wycofano), strona po stronie, najwyżej 100. */
+    async searchIssues(jql: string): Promise<JiraIssue[]> {
       const issues: JiraIssue[] = [];
       let nextPageToken: string | undefined;
 
-      while (issues.length < limit) {
+      while (issues.length < SEARCH_LIMIT) {
         const page: SearchPage = await request<SearchPage>('POST', '/search/jql', {
           jql,
-          fields,
-          maxResults: Math.min(PAGE_SIZE, limit - issues.length),
+          fields: SEARCH_FIELDS,
+          maxResults: Math.min(PAGE_SIZE, SEARCH_LIMIT - issues.length),
           ...(nextPageToken ? { nextPageToken } : {}),
         });
         issues.push(...page.issues);
@@ -111,7 +117,8 @@ export function createJiraClient(config: JiraConfig, fetchImpl: typeof fetch = f
 
     /** Zmienia status, wykonując przejście o podanym id (API nie przyjmuje nazwy statusu). */
     async transitionIssue(key: string, transitionId: string): Promise<void> {
-      await request<void>('POST', `/issue/${encodeURIComponent(key)}/transitions`, {
+      // Jira odpowiada 204 bez treści, więc nie ma czego odczytywać.
+      await send('POST', `/issue/${encodeURIComponent(key)}/transitions`, {
         transition: { id: transitionId },
       });
     },

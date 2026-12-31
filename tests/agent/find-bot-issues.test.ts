@@ -13,7 +13,7 @@ const config: FindBotIssuesConfig = {
   TRIGGER_STATUS: JiraStatus.ToDo,
   ISSUE_TYPES: new Set([IssueType.Task, IssueType.Subtask]),
 };
-const issue: JiraIssue = { id: '1', key: 'JAT-1', fields: { summary: 'Zadanie' } };
+const issue: JiraIssue = { key: 'JAT-1', fields: { summary: 'Zadanie' } };
 
 /** Tworzy atrapę Jiry z podanymi statusami i jednym zadaniem w wynikach wyszukiwania. */
 function setup(statuses: JiraStatusInfo[]): MockedObject<FindBotIssuesJira> {

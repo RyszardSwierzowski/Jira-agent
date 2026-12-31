@@ -18,7 +18,6 @@ const config: HandleBotIssuesConfig = {
 /** Tworzy zadanie bota w statusie wyzwalającym. */
 function botIssue(key: string): JiraIssue {
   return {
-    id: key,
     key,
     fields: {
       status: { name: JiraStatus.ToDo },

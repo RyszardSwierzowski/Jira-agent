@@ -26,12 +26,11 @@ function setup(
   subtask: boolean = false,
 ): MockedObject<HandleIssueJira> {
   const issue: JiraIssue = {
-    id: '1',
     key: 'JAT-1',
     fields: {
       summary: 'Zadanie',
       status: { name: status },
-      issuetype: { name: subtask ? 'Subtask' : 'Zadanie', subtask },
+      issuetype: { subtask },
       assignee: assigneeId ? { accountId: assigneeId, displayName: 'Ktoś' } : null,
     },
   };
