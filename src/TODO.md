@@ -8,7 +8,7 @@
 
 - Zamknięcie aplikacji nie zamyka Claude. Sprawdzone na Windowsie (2026-12-30): po zabiciu procesu aplikacji i po `process.exit()` `claude.exe` działał jeszcze po 15 s. Ctrl+C nie było testowane, ale aplikacja nie obsługuje sygnałów, więc spodziewamy się tego samego.
 - `npm run dev` restartuje aplikację po zapisie pliku, więc zapis w trakcie obsługi zadania może dać ten sam efekt.
-- Na Linuksie po przekroczeniu limitu 120 s `killTree` (`src/claude/command.ts`) zamyka tylko powłokę, więc Claude może działać dalej (wniosek z kodu, niesprawdzone).
+- Na Linuksie sygnał kończący aplikację (np. Ctrl+C) jest przekazywany do Claude, ale aplikacja nie czeka, aż Claude się zakończy. Na Windowsie nie ma żadnej obsługi.
 
 ### Skutki
 
@@ -19,7 +19,8 @@
 ### Do zrobienia
 
 - [ ] Po SIGINT (Ctrl+C) i SIGTERM zamknąć Claude z procesami potomnymi i dopiero wtedy zakończyć aplikację.
-- [ ] Zamykać całe drzewo procesów także na Linuksie, również po przekroczeniu limitu czasu.
+- [x] Zamykać całe drzewo procesów także na Linuksie po przekroczeniu limitu czasu (`killTree` w `src/claude/command.ts`).
+- [ ] Potwierdzić to na prawdziwym Linuksie: dwa testy w `tests/claude/command.test.ts` są pomijane na Windowsie i uruchomią się dopiero w PR.
 - [ ] Po przerwaniu nie zaczynać kolejnych zadań z listy.
 - [ ] Testy: przerwanie w trakcie pracy nie zostawia procesu (Windows i Linux).
 
