@@ -34,7 +34,7 @@ Nagłego zabicia aplikacji (np. z Menedżera zadań) nie da się obsłużyć w s
 
 ## Sposób logowania
 
-**Status:** do weryfikacji, potem decyzja.
+**Status:** zrobione (2027-01-01): `createLogger` w `src/utils/utils.ts`, bez nowej biblioteki, tekst zamiast JSON, adnotacje w GitHub Actions. Opis problemu dotyczy stanu sprzed zmiany.
 
 ### Problem
 
@@ -45,17 +45,17 @@ Nagłego zabicia aplikacji (np. z Menedżera zadań) nie da się obsłużyć w s
 
 ### Do sprawdzenia
 
-- [ ] Czy zostać przy `console`, czy użyć czegoś innego: własny mały moduł logowania albo biblioteka (np. `pino`, `winston`; wtedy skill `add-library`).
-- [ ] Jak oznaczać błędy i ostrzeżenia w GitHub Actions, np. adnotacjami `::error::` i `::warning::`, które widać w podsumowaniu uruchomienia.
-- [ ] Czy potrzebny jest format JSON, czy wystarczy czytelny tekst.
+- [x] Czy zostać przy `console`, czy użyć czegoś innego: własny mały moduł logowania albo biblioteka (np. `pino`, `winston`; wtedy skill `add-library`).
+- [x] Jak oznaczać błędy i ostrzeżenia w GitHub Actions, np. adnotacjami `::error::` i `::warning::`, które widać w podsumowaniu uruchomienia.
+- [x] Czy potrzebny jest format JSON, czy wystarczy czytelny tekst.
 
 ### Do zrobienia
 
-- [ ] Rozdzielić poziomy: info (postęp), warn (pominięcia, ponowienia), error (nieudane zadanie, błąd aplikacji).
-- [ ] Błędy i ostrzeżenia kierować na stderr, a zwykłe wpisy na stdout.
-- [ ] Zamienić parametr `log` w `src/agent/` na wspólny logger z poziomami, nadal podmieniany w testach.
-- [ ] Dodać czas i numer zadania do każdego wpisu.
-- [ ] Testy: nieudane zadanie loguje się jako błąd, a pominięte jako ostrzeżenie.
+- [x] Rozdzielić poziomy: info (postęp), warn (pominięcia, ponowienia), error (nieudane zadanie, błąd aplikacji).
+- [x] Błędy i ostrzeżenia kierować na stderr, a zwykłe wpisy na stdout.
+- [x] Zamienić parametr `log` w `src/agent/` na wspólny logger z poziomami, nadal podmieniany w testach.
+- [x] Dodać czas i numer zadania do każdego wpisu.
+- [x] Testy: nieudane zadanie loguje się jako błąd, a pominięte jako ostrzeżenie.
 
 ### Ograniczenie
 

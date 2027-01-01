@@ -2,12 +2,12 @@ import { describe, expect, it, vi, type Mock, type MockedObject } from 'vitest';
 import {
   describeAnswer,
   describeError,
-  describeResult,
   findBotIssues,
   formatIssue,
   handleBotIssues,
   handleIssue,
   handleSelectedIssue,
+  logResult,
   parseIssueKey,
   validateAccountId,
   writeComment,
@@ -39,6 +39,8 @@ import { JiraApiError } from '../../src/models/jira/errors.model.js';
 import { HttpStatus } from '../../src/models/jira/http.model.js';
 import { IssueType } from '../../src/models/jira/issue-type.model.js';
 import { JiraStatus } from '../../src/models/jira/status.model.js';
+import type { Logger } from '../../src/models/utils/utils.model.js';
+import { createFakeLogger } from '../utils/fixtures/fake-logger.js';
 
 describe('parseIssueKey', () => {
   it.each([undefined, '', '  '])('brak numeru (%j) daje undefined', (value) => {
@@ -95,8 +97,8 @@ describe('describeAnswer', () => {
     { stats: { durationMs: 1234, costUsd: 0.0058 }, expected: 'czas: 1.2 s, szac. koszt: $0.0058' },
     { stats: {}, expected: 'czas: ? s, szac. koszt: $?' },
   ])('opisuje odpowiedź: $expected', ({ stats, expected }) => {
-    expect(describeAnswer('JAT-1', { text: 'Tekst', model: 'model-x', ...stats }, config)).toBe(
-      `JAT-1: odpowiedź Claude:\nTekst\n[model: model-x, effort: low, ${expected}]`,
+    expect(describeAnswer({ text: 'Tekst', model: 'model-x', ...stats }, config)).toBe(
+      `odpowiedź Claude:\nTekst\n[model: model-x, effort: low, ${expected}]`,
     );
   });
 });
@@ -118,22 +120,24 @@ describe('describeError', () => {
   });
 });
 
-describe('describeResult', () => {
+describe('logResult', () => {
   it.each<{ result: BotIssueResult; expected: string }>([
     {
       result: { key: 'JAT-1', outcome: 'handled', commentId: '100' },
-      expected: 'JAT-1: obsłużone',
+      expected: 'info JAT-1: obsłużone',
     },
     {
       result: { key: 'JAT-1', outcome: 'skipped', reason: 'not-in-trigger-status' },
-      expected: 'JAT-1: pominięte (not-in-trigger-status)',
+      expected: 'warn JAT-1: pominięte (not-in-trigger-status)',
     },
     {
       result: { key: 'JAT-1', outcome: 'failed', error: new Error('brak przejścia') },
-      expected: 'JAT-1: błąd: brak przejścia',
+      expected: 'error JAT-1: błąd: brak przejścia',
     },
-  ])('opisuje wynik: $expected', ({ result, expected }) => {
-    expect(describeResult(result)).toBe(expected);
+  ])('loguje wynik: $expected', ({ result, expected }) => {
+    const entries: string[] = [];
+    logResult(result, createFakeLogger(entries));
+    expect(entries).toEqual([expected]);
   });
 });
 
@@ -200,8 +204,10 @@ describe('writeComment', () => {
   /** Tworzy atrapę Claude CLI z podanymi statystykami oraz atrapę logu. */
   function setup(stats: object = {}): {
     run: Mock<CommandRunner>;
-    log: Mock<(message: string) => void>;
+    logger: Logger;
+    entries: string[];
   } {
+    const entries: string[] = [];
     const stdout: string = JSON.stringify({
       is_error: false,
       result: 'Odebrano zadanie.',
@@ -210,13 +216,14 @@ describe('writeComment', () => {
     });
     return {
       run: vi.fn<CommandRunner>(async () => ({ code: 0, stdout, stderr: '' })),
-      log: vi.fn<(message: string) => void>(),
+      logger: createFakeLogger(entries),
+      entries,
     };
   }
 
   it('podpisuje odpowiedź Claude modelem i effortem', async () => {
-    const { run, log } = setup();
-    expect(await writeComment(issue, config, run, log)).toBe(
+    const { run, logger } = setup();
+    expect(await writeComment(issue, config, run, logger)).toBe(
       'Odebrano zadanie.\n\nModel: claude-opus-5-6, effort: low',
     );
     expect(run.mock.calls[0]![1]).toContain('{"klucz":"JAT-1","tytul":"Tytuł zadania"}');
@@ -230,13 +237,11 @@ describe('writeComment', () => {
     },
     { name: 'bez statystyk', stats: {}, expected: 'czas: ? s, szac. koszt: $?' },
   ])('loguje odpowiedź $name', async ({ stats, expected }) => {
-    const { run, log } = setup(stats);
-    await writeComment(issue, config, run, log);
-    expect(log.mock.calls).toEqual([
-      [
-        'JAT-1: odpowiedź Claude:\nOdebrano zadanie.\n' +
-          `[model: claude-opus-5-6, effort: low, ${expected}]`,
-      ],
+    const { run, logger, entries } = setup(stats);
+    await writeComment(issue, config, run, logger);
+    expect(entries).toEqual([
+      'info JAT-1: odpowiedź Claude:\nOdebrano zadanie.\n' +
+        `[model: claude-opus-5-6, effort: low, ${expected}]`,
     ]);
   });
 });
@@ -262,27 +267,31 @@ describe('writeJoke', () => {
 
   it('zwraca sam żart i loguje odpowiedź', async () => {
     const run: Mock<CommandRunner> = setup('Żart.');
-    const log: Mock<(message: string) => void> = vi.fn<(message: string) => void>();
-    expect(await writeJoke('JAT-1', config, run, log)).toBe('Żart.');
-    expect(log.mock.calls[0]![0]).toContain('JAT-1: odpowiedź Claude:\nŻart.');
+    const entries: string[] = [];
+    expect(await writeJoke('JAT-1', config, run, createFakeLogger(entries))).toBe('Żart.');
+    expect(entries[0]).toContain('info JAT-1: odpowiedź Claude:\nŻart.');
   });
 
   it('przyjmuje 20 wyrazów i nie liczy myślnika', async () => {
     const joke: string = `${Array(19).fill('słowo').join(' ')} – koniec`;
     const run: Mock<CommandRunner> = setup(joke);
-    expect(await writeJoke('JAT-1', config, run, vi.fn())).toBe(joke);
+    expect(await writeJoke('JAT-1', config, run, createFakeLogger())).toBe(joke);
     expect(run).toHaveBeenCalledTimes(1);
   });
 
   it('za długi żart odrzuca i prosi o nowy', async () => {
     const run: Mock<CommandRunner> = setup(TOO_LONG, 'Krótki.');
-    expect(await writeJoke('JAT-1', config, run, vi.fn())).toBe('Krótki.');
+    const entries: string[] = [];
+    expect(await writeJoke('JAT-1', config, run, createFakeLogger(entries))).toBe('Krótki.');
+    expect(entries[1]).toBe('warn JAT-1: żart ma 21 wyrazów (limit 20), próba 1/3');
     expect(run).toHaveBeenCalledTimes(2);
   });
 
   it('po trzech za długich żartach rzuca błąd', async () => {
     const run: Mock<CommandRunner> = setup(TOO_LONG);
-    await expect(writeJoke('JAT-1', config, run, vi.fn())).rejects.toThrow(/do 20 wyrazów/);
+    await expect(writeJoke('JAT-1', config, run, createFakeLogger())).rejects.toThrow(
+      /do 20 wyrazów/,
+    );
     expect(run).toHaveBeenCalledTimes(3);
   });
 });
@@ -449,15 +458,15 @@ describe('handleIssue', () => {
 
   it('loguje id komentarza, także gdy nie uda się zmiana na status docelowy', async () => {
     const jira: MockedObject<HandleIssueJira> = setup();
-    const log: Mock<(message: string) => void> = vi.fn<(message: string) => void>();
+    const entries: string[] = [];
     const failing: CommentWriter = async () => {
       jira.transitionIssueToStatus.mockRejectedValueOnce(new Error('brak przejścia'));
       return 'Tekst';
     };
-    await expect(handleIssue('JAT-1', jira, config, failing, log)).rejects.toThrow(
-      'brak przejścia',
-    );
-    expect(log.mock.calls).toEqual([['JAT-1: dodano komentarz, id=100']]);
+    await expect(
+      handleIssue('JAT-1', jira, config, failing, createFakeLogger(entries)),
+    ).rejects.toThrow('brak przejścia');
+    expect(entries).toEqual(['info JAT-1: dodano komentarz, id=100']);
   });
 
   it('nie przenosi do statusu docelowego, gdy nie uda się dodać komentarza', async () => {
@@ -510,7 +519,7 @@ describe('handleBotIssues', () => {
   it('przenosi do weryfikacji i komentuje każde zadanie', async () => {
     const jira: MockedObject<HandleBotIssuesJira> = setup('JAT-1', 'JAT-2');
     expect(
-      await handleBotIssues(jira, config, async (issue) => `Do ${issue.key}`, vi.fn()),
+      await handleBotIssues(jira, config, async (issue) => `Do ${issue.key}`, createFakeLogger()),
     ).toEqual([
       { key: 'JAT-1', outcome: 'handled', commentId: '100' },
       { key: 'JAT-2', outcome: 'handled', commentId: '100' },
@@ -531,16 +540,20 @@ describe('handleBotIssues', () => {
     const error: Error = new Error('brak przejścia');
     const jira: MockedObject<HandleBotIssuesJira> = setup('JAT-1', 'JAT-2');
     jira.transitionIssueToStatus.mockRejectedValueOnce(error);
-    expect(await handleBotIssues(jira, config, async () => 'Tekst', vi.fn())).toEqual([
+    const entries: string[] = [];
+    const logger: Logger = createFakeLogger(entries);
+    expect(await handleBotIssues(jira, config, async () => 'Tekst', logger)).toEqual([
       { key: 'JAT-1', outcome: 'failed', error },
       { key: 'JAT-2', outcome: 'handled', commentId: '100' },
     ]);
+    expect(entries).toContain('error JAT-1: błąd: brak przejścia');
   });
 
   it('przy pustej liście wypisuje zero zadań i nic nie robi', async () => {
-    const log: Mock<(message: string) => void> = vi.fn<(message: string) => void>();
-    expect(await handleBotIssues(setup(), config, async () => 'Tekst', log)).toEqual([]);
-    expect(log.mock.calls).toEqual([['Zadania bota (TASK, SUBTASK) w statusie "Do zrobienia": 0']]);
+    const entries: string[] = [];
+    const logger: Logger = createFakeLogger(entries);
+    expect(await handleBotIssues(setup(), config, async () => 'Tekst', logger)).toEqual([]);
+    expect(entries).toEqual(['info Zadania bota (TASK, SUBTASK) w statusie "Do zrobienia": 0']);
   });
 
   it('loguje postęp na bieżąco, a nie dopiero na końcu', async () => {
@@ -552,17 +565,17 @@ describe('handleBotIssues', () => {
         events.push(`Claude ${issue.key}`);
         return 'Tekst';
       },
-      (message) => events.push(message),
+      createFakeLogger(events),
     );
     expect(events.slice(3)).toEqual([
-      'JAT-1: rozpoczynam obsługę',
+      'info JAT-1: rozpoczynam obsługę',
       'Claude JAT-1',
-      'JAT-1: dodano komentarz, id=100',
-      'JAT-1: obsłużone',
-      'JAT-2: rozpoczynam obsługę',
+      'info JAT-1: dodano komentarz, id=100',
+      'info JAT-1: obsłużone',
+      'info JAT-2: rozpoczynam obsługę',
       'Claude JAT-2',
-      'JAT-2: dodano komentarz, id=100',
-      'JAT-2: obsłużone',
+      'info JAT-2: dodano komentarz, id=100',
+      'info JAT-2: obsłużone',
     ]);
   });
 });
@@ -587,7 +600,7 @@ describe('handleSelectedIssue', () => {
     let nextId: number = 100;
     return {
       events,
-      options: { wait: async (ms) => events.push(`czekaj ${ms}`), log: vi.fn() },
+      options: { wait: async (ms) => events.push(`czekaj ${ms}`), logger: createFakeLogger() },
       jira: {
         getIssue: vi.fn<HandleSelectedIssueJira['getIssue']>(async (key) => ({
           key,
@@ -639,12 +652,13 @@ describe('handleSelectedIssue', () => {
 
   it('loguje id każdego dodanego i zmienionego komentarza', async () => {
     const { jira, options } = setup();
-    const log: Mock<(message: string) => void> = vi.fn<(message: string) => void>();
-    await handleSelectedIssue('JAT-1', jira, config, async () => 'Żart', { ...options, log });
-    expect(log.mock.calls.slice(1)).toEqual([
-      ['JAT-1: dodano komentarz o rozpoczęciu, id=100; czekam 10 s'],
-      ['JAT-1: zmieniono komentarz o rozpoczęciu, id=100'],
-      ['JAT-1: dodano komentarz o zakończeniu, id=101'],
+    const entries: string[] = [];
+    const logger: Logger = createFakeLogger(entries);
+    await handleSelectedIssue('JAT-1', jira, config, async () => 'Żart', { ...options, logger });
+    expect(entries.slice(1)).toEqual([
+      'info JAT-1: dodano komentarz o rozpoczęciu, id=100; czekam 10 s',
+      'info JAT-1: zmieniono komentarz o rozpoczęciu, id=100',
+      'info JAT-1: dodano komentarz o zakończeniu, id=101',
     ]);
   });
 

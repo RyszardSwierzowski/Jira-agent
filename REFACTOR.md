@@ -25,6 +25,8 @@
 | 8    | 2026-12-31 | Sprawdzanie konta bota wydzielone do `validateAccountId`                                 | nie              |
 | 9    | 2026-12-31 | Pliki z `src/agent/`, ich modele i testy połączone w jeden serwis `agent-service`        | nie              |
 | 10   | 2026-12-31 | `killTree` zamyka na Linuksie całe drzewo procesów                                       | tak              |
+| 11   | 2027-01-01 | Logowanie z poziomami info, warn i error                                                 | tak              |
+| 12   | 2027-01-01 | Wszystkie `console.log` zastąpione loggerem                                              | tak              |
 
 ## Zmiany per plik
 
@@ -33,6 +35,7 @@
 | Plik                                 | Krok | Zmiana                                                                                                                                                                                                                                                    |
 | ------------------------------------ | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/agent/agent-service.ts`         | 9    | Nowy plik: wszystkie funkcje bota. Parametry `writeComment` i `writeJoke` w funkcjach `handle…` nazywają się `commentWriter` i `jokeWriter`; `buildPrompt` to `buildCommentPrompt`, a stałe żartu mają w nazwie `JOKE`; `isIssueTypeEnabled` bez `export` |
+| `src/agent/agent-service.ts`         | 11   | **Zmiana działania**: wpisy mają czas i poziom, pominięcia i za długi żart są ostrzeżeniami, a nieudane zadanie błędem. Parametr `log` zastąpiony przez `logger`, `describeResult` przez `logResult`, `describeAnswer` bez `key`                          |
 | `src/agent/describe-answer.ts`       | 1    | Ścieżki importów modeli                                                                                                                                                                                                                                   |
 | `src/agent/describe-answer.ts`       | 9    | Usunięty, treść w `agent-service.ts`                                                                                                                                                                                                                      |
 | `src/agent/describe-result.ts`       | 1    | Ścieżki importów modeli                                                                                                                                                                                                                                   |
@@ -61,10 +64,13 @@
 | `src/cli.ts`                         | 1    | Ścieżki importów modeli                                                                                                                                                                                                                                   |
 | `src/cli.ts`                         | 3    | JSDoc stałej `USAGE`                                                                                                                                                                                                                                      |
 | `src/cli.ts`                         | 9    | Importy z `agent-service`                                                                                                                                                                                                                                 |
+| `src/cli.ts`                         | 11   | Błędy i wynik `handle` przez logger; wyniki pozostałych komend bez zmian                                                                                                                                                                                  |
+| `src/cli.ts`                         | 12   | **Zmiana działania**: wyniki komend i pomoc mają czas i poziom; `me` wypisuje dane jako JSON                                                                                                                                                              |
 | `src/config/env.ts`                  | 1    | Ścieżki importów modeli                                                                                                                                                                                                                                   |
 | `src/index.ts`                       | 1    | Ścieżki importów modeli                                                                                                                                                                                                                                   |
 | `src/index.ts`                       | 8    | Porównanie kont zastąpione wywołaniem `validateAccountId`                                                                                                                                                                                                 |
 | `src/index.ts`                       | 9    | Importy z `agent-service`                                                                                                                                                                                                                                 |
+| `src/index.ts`                       | 11   | `console` zastąpione loggerem                                                                                                                                                                                                                             |
 | `src/jira/adf.ts`                    | 1    | Ścieżki importów modeli                                                                                                                                                                                                                                   |
 | `src/jira/client.ts`                 | 1    | Ścieżki importów modeli                                                                                                                                                                                                                                   |
 | `src/jira/client.ts`                 | 4    | Odczyt `Retry-After` przez `getNumberOrUndefined` zamiast `Number(...)`                                                                                                                                                                                   |
@@ -72,12 +78,14 @@
 | `src/jira/client.ts`                 | 7    | `searchIssues` bez parametru `options` (pola i limit 100 są stałymi); `getIssue` nie pobiera `description`                                                                                                                                                |
 | `src/jira/errors.ts`                 | 1    | Ścieżki importów modeli                                                                                                                                                                                                                                   |
 | `src/utils/utils.ts`                 | 4    | Nowy plik z funkcją `getNumberOrUndefined`                                                                                                                                                                                                                |
+| `src/utils/utils.ts`                 | 11   | Nowa funkcja `createLogger` z pomocniczymi `writeLog` i `escapeAnnotation`                                                                                                                                                                                |
 
 ### Modele: `src/models/`
 
 | Plik                                              | Krok | Zmiana                                                                                        |
 | ------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------- |
 | `src/models/agent/agent-service.model.ts`         | 9    | Nowy plik: wszystkie modele bota, treść bez zmian                                             |
+| `src/models/agent/agent-service.model.ts`         | 11   | `HandleSelectedIssueOptions.log` zmienione na `logger`                                        |
 | `src/models/agent/find-bot-issues.model.ts`       | 1    | Przeniesiony z `src/agent/models/find-bot-issues.model.ts`; poprawione ścieżki importów       |
 | `src/models/agent/find-bot-issues.model.ts`       | 9    | Usunięty, treść w `agent-service.model.ts`                                                    |
 | `src/models/agent/handle-bot-issues.model.ts`     | 1    | Przeniesiony z `src/agent/models/handle-bot-issues.model.ts`, treść bez zmian                 |
@@ -98,12 +106,14 @@
 | `src/models/jira/http.model.ts`                   | 7    | Usunięte nieużywane stałe `Ok`, `Created`, `NoContent`                                        |
 | `src/models/jira/issue-type.model.ts`             | 1    | Przeniesiony z `src/jira/models/issue-type.model.ts`, treść bez zmian                         |
 | `src/models/jira/status.model.ts`                 | 1    | Przeniesiony z `src/jira/models/status.model.ts`, treść bez zmian                             |
+| `src/models/utils/utils.model.ts`                 | 11   | Nowy plik: `Logger` i `LogLevel`                                                              |
 
 ### Testy: `tests/`
 
 | Plik                                        | Krok | Zmiana                                                                               |
 | ------------------------------------------- | ---- | ------------------------------------------------------------------------------------ |
 | `tests/agent/agent-service.test.ts`         | 9    | Nowy plik: te same 40 testów, dane pomocnicze wewnątrz `describe`                    |
+| `tests/agent/agent-service.test.ts`         | 11   | Testy sprawdzają też poziom wpisów                                                   |
 | `tests/agent/describe-answer.test.ts`       | 1    | Ścieżki importów modeli                                                              |
 | `tests/agent/describe-answer.test.ts`       | 9    | Usunięty, treść w `agent-service.test.ts`                                            |
 | `tests/agent/describe-result.test.ts`       | 1    | Ścieżki importów modeli                                                              |
@@ -142,6 +152,8 @@
 | `tests/models/jira/errors.model.test.ts`    | 1    | Przeniesiony z `tests/jira/models/errors.model.test.ts`; poprawione ścieżki importów |
 | `tests/models/jira/http.model.test.ts`      | 1    | Przeniesiony z `tests/jira/models/http.model.test.ts`; poprawione ścieżki importów   |
 | `tests/utils/utils.test.ts`                 | 4    | Nowy plik: testy `getNumberOrUndefined`                                              |
+| `tests/utils/utils.test.ts`                 | 11   | Testy `createLogger`                                                                 |
+| `tests/utils/fixtures/fake-logger.ts`       | 11   | Nowy plik: logger zapisujący wpisy do tablicy                                        |
 
 ### Konfiguracja i dokumentacja
 
@@ -158,3 +170,4 @@
 | `src/TODO.md`                          | 6    | Z tabeli nazw usunięte `text` w `src/jira/client.ts` (już przemianowane)                        |
 | `src/TODO.md`                          | 9    | Ścieżki do plików bota zmienione na `agent-service.ts`                                          |
 | `src/TODO.md`                          | 10   | Uaktualniona sekcja o zamykaniu Claude CLI                                                      |
+| `src/TODO.md`                          | 11   | Sekcja o logowaniu oznaczona jako zrobiona                                                      |

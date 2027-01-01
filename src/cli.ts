@@ -1,10 +1,10 @@
 import {
   describeError,
-  describeResult,
   findBotIssues,
   formatIssue,
   handleBotIssues,
   handleIssue,
+  logResult,
   writeComment,
 } from './agent/agent-service.js';
 import type {
@@ -16,6 +16,10 @@ import { loadConfig } from './config/env.js';
 import type { Config } from './models/config/env.model.js';
 import { createJiraClient } from './jira/client.js';
 import type { JiraClient, JiraIssue } from './models/jira/client.model.js';
+import type { Logger } from './models/utils/utils.model.js';
+import { createLogger } from './utils/utils.js';
+
+const logger: Logger = createLogger();
 
 /** Instrukcja użycia z listą komend; wypisywana bez znanej komendy i dołączana do błędu o brakującym argumencie. */
 const USAGE: string = `Użycie: npm run cli -- <komenda> [argumenty]
@@ -44,11 +48,11 @@ async function main(): Promise<void> {
 
   switch (command) {
     case 'me':
-      console.log(await jira.getMyself());
+      logger.info(JSON.stringify(await jira.getMyself(), null, 2));
       break;
     case 'issue': {
       const issue: JiraIssue = await jira.getIssue(need(0, 'KLUCZ'));
-      console.log(
+      logger.info(
         `${issue.key}: ${issue.fields.summary} [${issue.fields.status?.name}] ` +
           `-> ${issue.fields.assignee?.displayName ?? 'nieprzypisane'}`,
       );
@@ -57,37 +61,37 @@ async function main(): Promise<void> {
     case 'search': {
       const issues: JiraIssue[] = await jira.searchIssues(need(0, 'JQL'));
       for (const issue of issues) {
-        console.log(`${issue.key}  [${issue.fields.status?.name}]  ${issue.fields.summary}`);
+        logger.info(`${issue.key}  [${issue.fields.status?.name}]  ${issue.fields.summary}`);
       }
-      console.log(`Razem: ${issues.length}`);
+      logger.info(`Razem: ${issues.length}`);
       break;
     }
     case 'assigned': {
       const issues: JiraIssue[] = await findBotIssues(jira, config);
-      for (const issue of issues) console.log(formatIssue(issue));
-      console.log(`Razem: ${issues.length}`);
+      for (const issue of issues) logger.info(formatIssue(issue));
+      logger.info(`Razem: ${issues.length}`);
       break;
     }
     case 'comment': {
       const result: { id: string } = await jira.addComment(need(0, 'KLUCZ'), need(1, 'tekst'));
-      console.log(`Dodano komentarz id=${result.id}`);
+      logger.info(`Dodano komentarz id=${result.id}`);
       break;
     }
     case 'transitions':
       for (const t of await jira.getTransitions(need(0, 'KLUCZ'))) {
-        console.log(`id=${t.id}  "${t.name}" -> "${t.to.name}"`);
+        logger.info(`id=${t.id}  "${t.name}" -> "${t.to.name}"`);
       }
       break;
     case 'move': {
       const key: string = need(0, 'KLUCZ');
       await jira.transitionIssueToStatus(key, need(1, 'status'));
-      console.log(`${key} przeniesione.`);
+      logger.info(`${key} przeniesione.`);
       break;
     }
     case 'handle': {
       const key: string = need(0, 'KLUCZ');
       const result: HandleIssueResult = await handleIssue(key, jira, config, commentWriter);
-      console.log(describeResult({ key, ...result }));
+      logResult({ key, ...result }, logger);
       break;
     }
     case 'handle-all': {
@@ -96,11 +100,11 @@ async function main(): Promise<void> {
       break;
     }
     default:
-      console.log(USAGE);
+      logger.info(USAGE);
   }
 }
 
 main().catch((error: unknown) => {
-  console.error(describeError(error));
+  logger.error(describeError(error));
   process.exit(1);
 });

@@ -1,8 +1,8 @@
 import {
   describeError,
-  describeResult,
   handleBotIssues,
   handleSelectedIssue,
+  logResult,
   parseIssueKey,
   validateAccountId,
   writeComment,
@@ -13,6 +13,10 @@ import { loadConfig } from './config/env.js';
 import type { Config } from './models/config/env.model.js';
 import { createJiraClient } from './jira/client.js';
 import type { JiraClient, JiraUser } from './models/jira/client.model.js';
+import type { Logger } from './models/utils/utils.model.js';
+import { createLogger } from './utils/utils.js';
+
+const logger: Logger = createLogger();
 
 /**
  * Sprawdza konfigurację i połączenie z Jirą, a potem zmienia dane w Jirze jedną z dwóch niezależnych ścieżek:
@@ -22,21 +26,21 @@ import type { JiraClient, JiraUser } from './models/jira/client.model.js';
 async function main(): Promise<void> {
   const args: string[] = process.argv.slice(2);
   // Przed walidacją, żeby błędny argument też był w logu; JSON pokazuje puste wartości i znaki specjalne.
-  console.log(`Argumenty wejściowe (${args.length}): ${JSON.stringify(args)}`);
+  logger.info(`Argumenty wejściowe (${args.length}): ${JSON.stringify(args)}`);
   const selectedKey: string | undefined = parseIssueKey(args[0]);
   const config: Config = loadConfig();
   const jira: JiraClient = createJiraClient(config);
   const me: JiraUser = await jira.getMyself();
-  console.log(`Zalogowano jako ${me.displayName} (${me.accountId}), aktywne: ${me.active}`);
+  logger.info(`Zalogowano jako ${me.displayName} (${me.accountId}), aktywne: ${me.active}`);
 
   validateAccountId(me.accountId, config.BOT_ACCOUNT_ID);
-  console.log('BOT_ACCOUNT_ID zgodne z kontem tokenu.');
+  logger.info('BOT_ACCOUNT_ID zgodne z kontem tokenu.');
 
   if (selectedKey) {
     const result: HandleIssueResult = await handleSelectedIssue(selectedKey, jira, config, (key) =>
       writeJoke(key, config),
     );
-    console.log(describeResult({ key: selectedKey, ...result }));
+    logResult({ key: selectedKey, ...result }, logger);
     return;
   }
 
@@ -47,6 +51,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  console.error(describeError(error));
+  logger.error(describeError(error));
   process.exit(1);
 });

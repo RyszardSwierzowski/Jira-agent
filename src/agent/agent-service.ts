@@ -23,6 +23,8 @@ import type { JiraIssue, JiraStatusInfo } from '../models/jira/client.model.js';
 import { JiraApiError } from '../models/jira/errors.model.js';
 import { IssueType } from '../models/jira/issue-type.model.js';
 import { JiraStatus } from '../models/jira/status.model.js';
+import type { Logger } from '../models/utils/utils.model.js';
+import { createLogger } from '../utils/utils.js';
 
 const START_TEXT: string = 'Agent rozpoczyna pracę nad zadaniem.';
 const END_TEXT: string = 'Agent zakończył pracę nad zadaniem.';
@@ -63,18 +65,18 @@ export function formatIssue(issue: JiraIssue): string {
   return `${issue.key}  ${summary}  [${status?.name}]  -> ${assignee?.displayName ?? 'nieprzypisane'}`;
 }
 
-/** Składa wpis do konsoli: klucz zadania, odpowiedź Claude oraz model, effort, czas i szacowany koszt. */
-export function describeAnswer(key: string, answer: ClaudeAnswer, config: ClaudeConfig): string {
+/** Składa wpis do logu: odpowiedź Claude oraz model, effort, czas i szacowany koszt. */
+export function describeAnswer(answer: ClaudeAnswer, config: ClaudeConfig): string {
   const time: string =
     answer.durationMs === undefined ? '?' : (answer.durationMs / 1000).toFixed(1);
   const cost: string = answer.costUsd === undefined ? '?' : answer.costUsd.toFixed(4);
   return (
-    `${key}: odpowiedź Claude:\n${answer.text}\n` +
+    `odpowiedź Claude:\n${answer.text}\n` +
     `[model: ${answer.model}, effort: ${config.CLAUDE_EFFORT}, czas: ${time} s, szac. koszt: $${cost}]`
   );
 }
 
-/** Opisuje błąd do wypisania w konsoli; dla błędów Jiry podaje rodzaj i czas oczekiwania. */
+/** Opisuje błąd do wypisania w logu; dla błędów Jiry podaje rodzaj i czas oczekiwania. */
 export function describeError(error: unknown): string {
   if (error instanceof JiraApiError) {
     const hint: string =
@@ -84,15 +86,16 @@ export function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** Opisuje wynik obsługi zadania do wypisania w konsoli. */
-export function describeResult(result: BotIssueResult): string {
+/** Loguje wynik obsługi zadania: obsłużone jako info, pominięte jako ostrzeżenie, nieudane jako błąd. */
+export function logResult(result: BotIssueResult, logger: Logger): void {
+  const issueLogger: Logger = logger.withContext(result.key);
   switch (result.outcome) {
     case 'handled':
-      return `${result.key}: obsłużone`;
+      return issueLogger.info('obsłużone');
     case 'skipped':
-      return `${result.key}: pominięte (${result.reason})`;
+      return issueLogger.warn(`pominięte (${result.reason})`);
     case 'failed':
-      return `${result.key}: błąd: ${describeError(result.error)}`;
+      return issueLogger.error(`błąd: ${describeError(result.error)}`);
   }
 }
 
@@ -137,16 +140,16 @@ ${JSON.stringify({ klucz: issue.key, tytul: issue.fields.summary })}`;
 
 /**
  * Zleca Claude napisanie komentarza i podpisuje go modelem (z odpowiedzi CLI) oraz ustawionym effortem.
- * Odpowiedź ze statystykami przekazuje do `log`, domyślnie do konsoli.
+ * Odpowiedź ze statystykami przekazuje do `logger`, domyślnie do konsoli.
  */
 export async function writeComment(
   issue: JiraIssue,
   config: ClaudeConfig,
   run?: CommandRunner,
-  log: (message: string) => void = console.log,
+  logger: Logger = createLogger(),
 ): Promise<string> {
   const answer: ClaudeAnswer = await askClaude(buildCommentPrompt(issue), config, run);
-  log(describeAnswer(issue.key, answer, config));
+  logger.withContext(issue.key).info(describeAnswer(answer, config));
   return `${answer.text}\n\nModel: ${answer.model}, effort: ${config.CLAUDE_EFFORT}`;
 }
 
@@ -157,21 +160,22 @@ function countWords(text: string): number {
 
 /**
  * Zleca Claude napisanie suchara do 20 wyrazów; za długi odrzuca i prosi o nowy, a po 3 próbach rzuca błąd.
- * Każdą odpowiedź ze statystykami przekazuje do `log`, domyślnie do konsoli.
+ * Każdą odpowiedź ze statystykami przekazuje do `logger`, domyślnie do konsoli.
  */
 export async function writeJoke(
   key: string,
   config: ClaudeConfig,
   run?: CommandRunner,
-  log: (message: string) => void = console.log,
+  logger: Logger = createLogger(),
 ): Promise<string> {
+  const issueLogger: Logger = logger.withContext(key);
   for (let attempt: number = 1; attempt <= MAX_JOKE_ATTEMPTS; attempt++) {
     const answer: ClaudeAnswer = await askClaude(JOKE_PROMPT, config, run);
-    log(describeAnswer(key, answer, config));
+    issueLogger.info(describeAnswer(answer, config));
     const words: number = countWords(answer.text);
     if (words <= MAX_JOKE_WORDS) return answer.text;
-    log(
-      `${key}: żart ma ${words} wyrazów (limit ${MAX_JOKE_WORDS}), próba ${attempt}/${MAX_JOKE_ATTEMPTS}`,
+    issueLogger.warn(
+      `żart ma ${words} wyrazów (limit ${MAX_JOKE_WORDS}), próba ${attempt}/${MAX_JOKE_ATTEMPTS}`,
     );
   }
   throw new Error(`${key}: Claude nie napisał żartu do ${MAX_JOKE_WORDS} wyrazów`);
@@ -226,14 +230,14 @@ async function startWork(
  * Obsługuje zadanie bota w statusie wyzwalającym, a inne pomija: przenosi je do „W toku”, dopiero wtedy uruchamia
  * `commentWriter`, dodaje komentarz i przenosi zadanie do statusu docelowego.
  * Błędy przekazuje dalej; po błędzie w trakcie pracy zadanie zostaje w „W toku” i bot sam go nie ponowi.
- * ID dodanego komentarza przekazuje do `log`, domyślnie do konsoli.
+ * ID dodanego komentarza przekazuje do `logger`, domyślnie do konsoli.
  */
 export async function handleIssue(
   key: string,
   jira: HandleIssueJira,
   config: HandleIssueConfig,
   commentWriter: CommentWriter,
-  log: (message: string) => void = console.log,
+  logger: Logger = createLogger(),
 ): Promise<HandleIssueResult> {
   // Świeży odczyt: dane z webhooka lub wyszukiwania mogą być już nieaktualne.
   const issue: JiraIssue = await jira.getIssue(key);
@@ -246,36 +250,36 @@ export async function handleIssue(
   // Status docelowy na końcu, żeby do weryfikacji nie trafiło zadanie bez komentarza.
   const comment: { id: string } = await jira.addComment(key, text);
   // Od razu, żeby ID było w logu także wtedy, gdy nie uda się zmiana statusu.
-  log(`${key}: dodano komentarz, id=${comment.id}`);
+  logger.withContext(key).info(`dodano komentarz, id=${comment.id}`);
   await jira.transitionIssueToStatus(key, config.TARGET_STATUS);
   return { outcome: 'handled', commentId: comment.id };
 }
 
 /**
  * Wypisuje zadania bota i obsługuje je po kolei; błąd jednego zadania nie przerywa pozostałych.
- * Postęp na bieżąco przekazuje do `log`, domyślnie do konsoli.
+ * Postęp na bieżąco przekazuje do `logger`, domyślnie do konsoli.
  */
 export async function handleBotIssues(
   jira: HandleBotIssuesJira,
   config: HandleBotIssuesConfig,
   commentWriter: CommentWriter,
-  log: (message: string) => void = console.log,
+  logger: Logger = createLogger(),
 ): Promise<BotIssueResult[]> {
   const issues: JiraIssue[] = await findBotIssues(jira, config);
   const types: string = [...config.ISSUE_TYPES].join(', ');
-  log(`Zadania bota (${types}) w statusie "${config.TRIGGER_STATUS}": ${issues.length}`);
-  for (const issue of issues) log(formatIssue(issue));
+  logger.info(`Zadania bota (${types}) w statusie "${config.TRIGGER_STATUS}": ${issues.length}`);
+  for (const issue of issues) logger.info(formatIssue(issue));
 
   const results: BotIssueResult[] = [];
   for (const { key } of issues) {
-    log(`${key}: rozpoczynam obsługę`);
+    logger.withContext(key).info('rozpoczynam obsługę');
     let result: BotIssueResult;
     try {
-      result = { key, ...(await handleIssue(key, jira, config, commentWriter, log)) };
+      result = { key, ...(await handleIssue(key, jira, config, commentWriter, logger)) };
     } catch (error) {
       result = { key, outcome: 'failed', error };
     }
-    log(describeResult(result));
+    logResult(result, logger);
     results.push(result);
   }
   return results;
@@ -291,23 +295,26 @@ export async function handleSelectedIssue(
   jira: HandleSelectedIssueJira,
   config: HandleSelectedIssueConfig,
   jokeWriter: JokeWriter,
-  { wait = sleep, log = console.log }: HandleSelectedIssueOptions = {},
+  { wait = sleep, logger = createLogger() }: HandleSelectedIssueOptions = {},
 ): Promise<HandleIssueResult> {
   const issue: JiraIssue = await jira.getIssue(key);
-  log(`Wskazane zadanie: ${formatIssue(issue)}`);
+  logger.info(`Wskazane zadanie: ${formatIssue(issue)}`);
   if (!isIssueTypeEnabled(issue, config)) {
     return { outcome: 'skipped', reason: 'issue-type-disabled' };
   }
 
+  const issueLogger: Logger = logger.withContext(key);
   const started: { id: string } = await jira.addComment(key, START_TEXT);
-  log(`${key}: dodano komentarz o rozpoczęciu, id=${started.id}; czekam ${JOKE_DELAY_MS / 1000} s`);
+  issueLogger.info(
+    `dodano komentarz o rozpoczęciu, id=${started.id}; czekam ${JOKE_DELAY_MS / 1000} s`,
+  );
   await wait(JOKE_DELAY_MS);
 
   const joke: string = await jokeWriter(key);
   await jira.updateComment(key, started.id, struckTextWithReplyToAdf(START_TEXT, joke));
-  log(`${key}: zmieniono komentarz o rozpoczęciu, id=${started.id}`);
+  issueLogger.info(`zmieniono komentarz o rozpoczęciu, id=${started.id}`);
 
   const finished: { id: string } = await jira.addComment(key, END_TEXT);
-  log(`${key}: dodano komentarz o zakończeniu, id=${finished.id}`);
+  issueLogger.info(`dodano komentarz o zakończeniu, id=${finished.id}`);
   return { outcome: 'handled', commentId: finished.id };
 }

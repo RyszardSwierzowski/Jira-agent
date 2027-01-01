@@ -1,5 +1,6 @@
 import type { Config } from '../config/env.model.js';
 import type { JiraClient, JiraIssue } from '../jira/client.model.js';
+import type { Logger } from '../utils/utils.model.js';
 
 /** Część klienta Jira potrzebna do wyszukania zadań bota. */
 export type FindBotIssuesJira = Pick<JiraClient, 'getStatuses' | 'searchIssues'>;
@@ -53,5 +54,5 @@ export type JokeWriter = (key: string) => Promise<string>;
 export interface HandleSelectedIssueOptions {
   /** Czeka podaną liczbę milisekund. */
   wait?: (ms: number) => Promise<unknown>;
-  log?: (message: string) => void;
+  logger?: Logger;
 }
